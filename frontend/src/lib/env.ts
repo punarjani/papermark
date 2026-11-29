@@ -6,25 +6,39 @@
 
 export interface AppEnv {
   apiBaseUrl: string
-  supabaseUrl: string | null
-  supabasePublishableKey: string | null
+  supabaseUrl: string
+  supabasePublishableKey: string
+}
+
+const LOCAL_HOST = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/
+
+function absoluteUrl(name: string, value: string | undefined, hint: string): string {
+  const url = value?.trim().replace(/\/+$/, '')
+  if (!url) throw new Error(`${name} is not set. ${hint}`)
+  if (!/^https:\/\//.test(url) && !LOCAL_HOST.test(url)) {
+    throw new Error(`${name} must be an absolute https:// URL (http only for localhost).`)
+  }
+  return url
 }
 
 export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
+  const hint = 'Copy frontend/.env.example to .env.local.'
   const apiBaseUrl = raw.VITE_API_BASE_URL?.trim().replace(/\/+$/, '')
-  if (!apiBaseUrl) {
-    throw new Error('VITE_API_BASE_URL is not set. Copy frontend/.env.example to .env.local.')
-  }
+  if (!apiBaseUrl) throw new Error(`VITE_API_BASE_URL is not set. ${hint}`)
   if (!/^https?:\/\//.test(apiBaseUrl)) {
     throw new Error('VITE_API_BASE_URL must be an absolute http(s) URL.')
   }
-  const supabaseKey = raw.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || null
+
+  const supabaseKey = raw.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+  // Checked before "missing" so a pasted secret key is always reported as such.
   if (supabaseKey && /service_role|sb_secret_/.test(supabaseKey + atobSafe(supabaseKey))) {
     throw new Error('A Supabase SECRET key was supplied to the frontend. Use the publishable key.')
   }
+  if (!supabaseKey) throw new Error(`VITE_SUPABASE_PUBLISHABLE_KEY is not set. ${hint}`)
+
   return {
     apiBaseUrl,
-    supabaseUrl: raw.VITE_SUPABASE_URL?.trim() || null,
+    supabaseUrl: absoluteUrl('VITE_SUPABASE_URL', raw.VITE_SUPABASE_URL, hint),
     supabasePublishableKey: supabaseKey,
   }
 }

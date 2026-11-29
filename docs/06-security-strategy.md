@@ -17,7 +17,7 @@ Status: APPROVED (rev 2)
 - Supabase Auth email + password, invite-only. **Public sign-up disabled** in project settings.
 - Optional (recommended for admins): TOTP MFA via Supabase Auth; backend can require `aal2` for admin routes.
 - Backend verifies every access token: signature (JWKS, cached and refreshed on unknown `kid`), `exp`, `iss = https://<ref>.supabase.co/auth/v1`, `aud = authenticated`.
-- Role is read from `profiles.role` on each request (short in-process cache ≤ 60 s), **never** from `user_metadata`.
+- Role is read from `profiles.role` on each request (no cache, so changes apply immediately; ADR 0001 §4), **never** from `user_metadata` or other token claims.
 - Deactivating a teacher: `profiles.is_active = false` (immediate 403 on next request) and Supabase admin ban (blocks refresh).
 - Access token lifetime 1 h (Supabase default); refresh tokens rotate.
 

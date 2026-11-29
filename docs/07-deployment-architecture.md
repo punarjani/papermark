@@ -124,8 +124,8 @@ for the runner.
 |---|---|---|
 | `VITE_API_BASE_URL` | `https://<render-service>.onrender.com/api/v1` | 0 (required) |
 | `NODE_VERSION` | `24` (build image setting, not embedded) | 0 |
-| `VITE_SUPABASE_URL` | `https://<dev-project-ref>.supabase.co` | optional in 0, required in 1 |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key (`sb_publishable_…`) **only** | optional in 0, required in 1 |
+| `VITE_SUPABASE_URL` | `https://<dev-project-ref>.supabase.co` | **required from 1** (app refuses to start without it) |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key (`sb_publishable_…`) **only** | **required from 1** |
 
 The frontend refuses to start if a secret key is supplied (`src/lib/env.ts`). CI runs
 `scripts/check-bundle-secrets.mjs`, which fails the build if real secret-key material
@@ -142,10 +142,12 @@ in the dashboard and never stored in git.
 | `DATABASE_URL` | dev project **session pooler** URI (`postgresql://postgres.<ref>:<password>@aws-…pooler.supabase.com:5432/postgres`); driver is selected automatically | **yes** | 0 |
 | `DATABASE_SSL` | `true` (`render.yaml`; enforced in staging/production) | no | 0 |
 | `CORS_ORIGINS` | exact frontend origin, e.g. `https://papermark-dev.pages.dev` (no trailing slash; comma-separate several) | no | 0 |
-| `SUPABASE_URL` | `https://<dev-project-ref>.supabase.co` | no | 0 (declared), used from 1 |
-| `SUPABASE_JWT_ISSUER` | `https://<dev-project-ref>.supabase.co/auth/v1` | no | 0 (declared), used from 1 |
-| `SUPABASE_JWKS_URL` | `https://<dev-project-ref>.supabase.co/auth/v1/.well-known/jwks.json` | no | 0 (declared), used from 1 |
-| `SUPABASE_SECRET_KEY` | **leave blank in Phase 0** (not used; least privilege) | **yes** | 1 |
+| `SUPABASE_URL` | `https://<dev-project-ref>.supabase.co` | no | required in staging/production from 1 |
+| `SUPABASE_JWT_ISSUER` | `https://<dev-project-ref>.supabase.co/auth/v1` | no | required in staging/production from 1 |
+| `SUPABASE_JWKS_URL` | `https://<dev-project-ref>.supabase.co/auth/v1/.well-known/jwks.json` | no | required in staging/production from 1 |
+| `SUPABASE_SECRET_KEY` | blank in Phase 0; from Phase 1 the secret key (`sb_secret_…`) for the Auth Admin API (invites, deactivation bans). Without it the API runs and invite endpoints return 503 `NOT_CONFIGURED` | **yes** | 1 |
+| `AUTH_REDIRECT_URL` | `https://<pages-project>.pages.dev/auth/set-password` (must be covered by Supabase Redirect URLs; defaults to first CORS origin + `/auth/set-password`) | no | 1 |
+| `SUPABASE_JWT_SECRET` | not set (only for projects still on the legacy HS256 secret) | yes | 1 |
 | `RUN_JOBS_IN_PROCESS` | `true` (`render.yaml`; see 4.1) | no | 7 |
 | `AI_PROVIDER` | `none` (`render.yaml`) | no | 8 |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_VISION_MODEL`, `AI_TEXT_MODEL` | not set | key: yes | 8 |

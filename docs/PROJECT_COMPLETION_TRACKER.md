@@ -1,0 +1,104 @@
+# PaperMark — Project Completion Tracker
+
+Last updated: 2026-11-29 · Branch: `feature/phase-1-auth`
+
+Completion is counted only from **verified** deliverables (tests passing, behaviour
+demonstrated). Files that exist but are not verified do not count.
+
+## Overall completion
+
+| Measure | Value |
+|---|---|
+| Phases verified complete (deployed and demonstrated) | 1 of 12 (Phase 0) |
+| Phases implemented and verified locally (awaiting merge/deploy approval) | 1 (Phase 1) |
+| Approximate overall completion | **~15 %** (Phase 0 complete; Phase 1 implemented and tested, live exit demo pending; 12 phases weighted equally) |
+
+Phase order is the approved plan in [docs/05-development-plan.md](05-development-plan.md).
+The master brief's functional areas are mapped onto these phases; no phase was renamed,
+merged or reordered.
+
+## Mapping of the master brief to the approved phases
+
+| Master brief area | Approved phase (docs/05) |
+|---|---|
+| 1 Authentication and user management | Phase 1 |
+| 2 Examination and question paper management | Phase 2 |
+| 3 Student submission and PDF management | Phase 3 |
+| 4 Teacher assignment and allocation | Phase 4 (plus dashboards) |
+| 5 Digital evaluation workspace (viewer, annotation) | Phase 5 |
+| 5 Marking panel, 6 Validation and submission, 7 Admin review and approval | Phase 6 |
+| 9 Evaluated PDF generation | Phase 7 (job queue + renderer) |
+| 8 AI-assisted OCR and evaluation | Phase 8 |
+| 9 Results export, 10 Dashboards, reporting and analytics | Phase 9 (dashboards start in Phase 4) |
+| 11 Google Classroom and Forms | Phase 10 |
+| 12 Security, performance and production readiness | Phase 11 |
+
+## Phase completion matrix
+
+| # | Phase | Expected functionality | Existing | Missing | Depends on | Acceptance criteria | Testing |
+|---|---|---|---|---|---|---|---|
+| 0 | Foundations | Repo, skeletons, CI, migration 0001, deployment | All, deployed and verified (phase-0 report) | — | — | `/health` deployed, SPA deployed, CI green | 25 backend, 9 frontend tests; `verify_deploy.sh` 30/30 |
+| 1 | Auth, roles, teachers, audit base | JWKS JWT verification, `get_current_user`, role guards, `profiles`/`audit_logs`/`app_settings` + RLS (`0002`), bootstrap admin, teacher invite/list/edit/deactivate/CSV import, login/reset/refresh, role routing, shells | Enums, `app` helpers; supabase-js installed (unused) | Everything listed | Supabase Auth (invite-only), service key on backend for Admin API | Admin invites teacher; teacher logs in and sees only the teacher area | Token tampering, expiry, audience, issuer, role escalation, inactive user, RLS, frontend guards |
+| 2 | Exams, structure, schemes | Exam CRUD + lifecycle, sections/questions/sub-questions, validated totals, versioned schemes, scheme document upload, editors | Enums only | Everything | Phase 1; storage for scheme docs (Phase 3 buckets) | Admin builds a valid exam structure; totals validated; structure locked after evaluation starts | Totals consistency, lock-after-evaluation, versioning |
+| 3 | Submissions and storage | Private buckets + policies (`0004`), signed upload/download, finalize/validate, page geometry, duplicates, bulk upload UI | — | Everything | Phases 1–2; Supabase secret key on backend | Valid PDFs accepted; invalid rejected with reason; originals immutable | Disguised non-PDF, oversize, encrypted, corrupt, zero pages, immutability |
+| 4 | Bundles, assignment, dashboards | Bundles, auto-split, assign/reassign/revoke, one-live-assignment, teacher and admin progress | — | Everything | Phase 3 | Teacher sees only own bundles; reassign revokes access | Cross-teacher 404 at API and RLS level |
+| 5 | Viewer and annotation workspace | PDF.js virtualized viewer, Fabric tools, normalized coordinates, batch sync, IndexedDB queue, resume | — | Everything | Phase 4 | Annotations persist and realign at any zoom; offline queue syncs | Coordinate round-trip, sync idempotency, 409 conflict, Playwright drawing |
+| 6 | Marks, evaluation workflow, review | Marks engine, marks panel, validate/submit/freeze, reopen, results, history, admin correction/approve/withhold/bulk approve | — | Everything | Phase 5 | Submitted valuation frozen; corrections separate with reason; approval explicit | Property-based marks engine, read-only after submit (API + trigger) |
+| 7 | Evaluated PDF | Job queue + runner, PyMuPDF renderer, downloads, ZIP export | — | Everything | Phase 6 | Evaluated copy generated; original unchanged | Hash differs, original unchanged, pixel sampling |
+| 8 | AI-assisted evaluation | Provider interfaces (Ollama, OpenAI-compatible), OCR pipeline, suggestions UI, settings | `ai` dependency group verified (PaddleOCR import) | Everything | Phases 6–7; local Ollama for dev | Suggestions shown; only teacher actions write marks | Mocked providers, schema rejection, no AI path writes marks, offline agreement set |
+| 9 | Reports and analytics | Marks report CSV/XLSX, question analysis, teacher summary, AI agreement, charts | — | Everything | Phases 6–8 | Reports match database | Report correctness tests |
+| 10 | Google Classroom and Forms | OAuth PKCE, encrypted tokens, Classroom/Forms import | — | Everything | Phase 3; institutional Google Workspace app | Import works against mocked APIs; real account only with approval | Mocked Google APIs, token encryption, idempotent import |
+| 11 | Hardening | Settings UI, audit viewer, ASVS L2 review, rate limits, backup drill, Playwright suite, load test, final docs | Security headers, CORS, secret scan | Everything else | All phases | Security review passed; runbooks complete | Full E2E, load tests |
+
+## Phase status
+
+| Phase | Status | Branch / PR |
+|---|---|---|
+| 0 | **Complete, deployed, verified** | merged (`93664c9`) |
+| 1 | **Implemented and tested locally** (143 backend + 56 frontend tests). Live exit demo pending approval-gated deployment steps (see phase-1 report) | `feature/phase-1-auth` (PR) |
+| 2–11 | Not started | — |
+
+## Test results (latest verified)
+
+| Suite | Result | Where |
+|---|---|---|
+| Backend (Phase 0 baseline) | 25 passed | local disposable PostgreSQL, 2026-11-29 |
+| Backend (Phase 1) | 143 passed; ruff, format, mypy --strict clean | local disposable PostgreSQL + Supabase stand-ins, 2026-11-29 |
+| Frontend (Phase 1) | 56 passed; tsc, oxlint clean; build ok; bundle secret scan clean; npm audit 0 | local, 2026-11-29 |
+| Browser smoke (Phase 1) | Guards, auth pages, 404 render correctly | headless Edge, built bundle, 2026-11-29 |
+
+## Known defects
+
+None open.
+
+## Security findings
+
+| ID | Finding | Status |
+|---|---|---|
+| S-0-1 | Frontend has no `Content-Security-Policy` header | Open — needs per-environment origins; planned Phase 11 (build-time generated `_headers`) |
+| S-1-1 | `SECURITY DEFINER` functions saw `current_user = postgres`, disabling the profile guard and audit anti-spoofing in the first draft | **Fixed before commit** (`app.caller_is_untrusted()`); covered by RLS tests |
+| S-1-2 | Supabase password minimum length is the default; client requires ≥ 10 | Open — dashboard setting (account owner) |
+| S-0-2 | Supabase Data API exposes `public` (docs/06 recommends removing it); protected by forced RLS and minimal grants | Accepted for development; revisit in Phase 11 |
+
+## External dependencies and required approvals
+
+| Item | Needed for | Status |
+|---|---|---|
+| `SUPABASE_SECRET_KEY` and `AUTH_REDIRECT_URL` on Render (backend only) | Phase 1 invites, Phase 3 storage | Not set (approval gate: changes the running deployment) |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` on Cloudflare Pages | Phase 1 login — **must be set before the Phase 1 merge** or the new frontend refuses to start | Not set |
+| Real first admin account | Phase 1 exit demo on the live deployment | Approval required |
+| Institutional SMTP for Supabase Auth | Reliable invite / reset emails | Not configured (built-in sender is rate-limited) |
+| Institution GPU / Ollama host | Phase 8 production AI | Not available; local Ollama for development |
+| Google Workspace internal OAuth app | Phase 10 | Not available |
+| Paid tiers (Supabase Pro, Render Starter+) | Any real student data | Not purchased (approval required) |
+
+## Deployment status
+
+Development deployment live at `main` (`93664c9`): API https://papermark-api-dev.onrender.com,
+frontend https://papermark-dev.pages.dev. Feature branches are not deployed.
+
+## Next actions
+
+1. Phase 1: CI on the pull request; approval for the deployment steps in the phase-1 report.
+2. Phase 2 (`feature/phase-2-exams`, branched from Phase 1): exams, sections, questions,
+   sub-questions, structure validation, versioned marking schemes, editors.

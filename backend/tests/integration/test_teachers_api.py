@@ -362,3 +362,15 @@ async def test_csv_import_rejections(
         content=body,
     )
     assert r.status_code == status, r.text
+
+
+async def test_csv_real_import_is_capped(api: ApiEnv) -> None:
+    admin = await api.user("admin")
+    body = csv_body("email,full_name", *(f"{unique_email('cap')},Cap {i}" for i in range(101)))
+    headers = {**api.headers(admin), "Content-Type": "text/csv"}
+    url = "/api/v1/teachers/import"
+    r = await api.client.post(f"{url}?dry_run=true", headers=headers, content=body)
+    assert r.status_code == 200 and r.json()["valid"] == 101
+    r = await api.client.post(f"{url}?dry_run=false", headers=headers, content=body)
+    assert r.status_code == 413
+    assert api.auth_admin.calls == []

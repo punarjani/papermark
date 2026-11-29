@@ -42,6 +42,9 @@ SORTS: dict[str, Any] = {
     "department": func.lower(Profile.department),
 }
 IMPORT_MAX_ROWS = 500
+# Each real row sends an invite email through Supabase Auth; keep one request well inside the
+# client timeout and the mail provider's rate limits. Validation (dry run) allows the full 500.
+IMPORT_MAX_INVITES = 100
 IMPORT_MAX_BYTES = 1_000_000
 IMPORT_COLUMNS = ("email", "full_name", "employee_code", "department", "phone")
 _AUDIT_FIELDS = ("email", "full_name", "employee_code", "department", "phone", "is_active")
@@ -360,6 +363,12 @@ async def import_teachers(
     redirect_to: str | None,
 ) -> ImportResult:
     rows = parse_csv(raw)
+    if not dry_run and len(rows) > IMPORT_MAX_INVITES:
+        raise AppError(
+            413,
+            "PAYLOAD_TOO_LARGE",
+            f"Invite at most {IMPORT_MAX_INVITES} teachers per import; split the file.",
+        )
     results: list[ImportRowResult] = []
     seen_emails: set[str] = set()
     seen_codes: set[str] = set()

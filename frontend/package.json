@@ -14,7 +14,7 @@
     "check:bundle": "node scripts/check-bundle-secrets.mjs dist"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/auth-js": "^2.119.2",
     "@tanstack/react-query": "^5.108.2",
     "axios": "^1.21.1",
     "lucide-react": "^1.77.0",

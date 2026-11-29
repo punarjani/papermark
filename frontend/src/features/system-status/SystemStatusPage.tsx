@@ -41,8 +41,8 @@ function useSlowHint(active: boolean): boolean {
   return active && slow
 }
 
-/** Phase 0 page: shows live API liveness and readiness. Replaced by login in Phase 1. */
-export function SystemStatusPage() {
+/** Live API liveness and database readiness. `title` is omitted when embedded in a page. */
+export function SystemStatusPanel({ title }: { title?: string }) {
   const health = useQuery({ queryKey: ['health'], queryFn: getHealth })
   const ready = useQuery({ queryKey: ['health', 'ready'], queryFn: getReadiness })
 
@@ -72,12 +72,13 @@ export function SystemStatusPage() {
           : { tone: 'error', text: 'Unavailable' }
 
   return (
-    <section className="mx-auto w-full max-w-xl px-4 py-12">
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-3">
-          <Server aria-hidden className="h-6 w-6 text-indigo-600" />
-          <h1 className="text-lg font-semibold">System status</h1>
-        </div>
+        {title && (
+          <div className="mb-4 flex items-center gap-3">
+            <Server aria-hidden className="h-6 w-6 text-indigo-600" />
+            <h1 className="text-lg font-semibold">{title}</h1>
+          </div>
+        )}
         <ul className="divide-y divide-slate-100">
           <StatusRow label="API" {...apiRow} />
           <StatusRow label="Database" {...dbRow} />
@@ -107,6 +108,14 @@ export function SystemStatusPage() {
           </div>
         )}
       </div>
+  )
+}
+
+/** Public page (no sign-in needed), linked from the sign-in screen. */
+export function SystemStatusPage() {
+  return (
+    <section className="mx-auto w-full max-w-xl px-4 py-12">
+      <SystemStatusPanel title="System status" />
     </section>
   )
 }
