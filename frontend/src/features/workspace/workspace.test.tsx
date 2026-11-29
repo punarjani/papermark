@@ -171,7 +171,10 @@ describe('evaluation workspace', () => {
     await user.click(screen.getByText('stamp 1'))
     await user.click(screen.getByText('draw 1'))
     expect(screen.getByTestId('page-1')).toHaveAttribute('data-count', '2')
-    await waitFor(() => expect(transport.batches.length).toBeGreaterThan(0))
+    // Edits more than idleMs apart are sent in separate batches (by design), so on a slow
+    // machine the tick can reach the server before the pen stroke. Wait until both have
+    // arrived instead of reading the batches as soon as the first one lands.
+    await waitFor(() => expect(transport.batches.flatMap((b) => b.upserts)).toHaveLength(2))
     const added = transport.batches.flatMap((b) => b.upserts)
     expect(added.map((a) => a.type).sort()).toEqual(['pen', 'tick'])
     const tick = added.find((a) => a.type === 'tick')!
