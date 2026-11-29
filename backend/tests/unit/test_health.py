@@ -5,7 +5,7 @@ from fastapi import APIRouter
 
 from app import __version__
 from app.main import create_app
-from tests.conftest import ClientFactory, make_settings
+from tests.conftest import ClientFactory, auth_settings, make_settings
 
 
 async def test_health_ok(client: httpx.AsyncClient) -> None:
@@ -44,7 +44,7 @@ async def test_security_headers_present(client: httpx.AsyncClient) -> None:
 
 
 async def test_hsts_in_production(client_factory: ClientFactory) -> None:
-    settings = make_settings(
+    settings = auth_settings(
         environment="production",
         database_url="postgresql://u:p@127.0.0.1:1/db",
         database_ssl=True,
@@ -110,7 +110,7 @@ async def test_cors_rejects_unknown_origin(client: httpx.AsyncClient) -> None:
 
 
 async def test_docs_hidden_in_production(client_factory: ClientFactory) -> None:
-    settings = make_settings(
+    settings = auth_settings(
         environment="production",
         database_url="postgresql://u:p@127.0.0.1:1/db",
         database_ssl=True,

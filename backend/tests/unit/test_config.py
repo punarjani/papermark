@@ -5,6 +5,12 @@ from pydantic import ValidationError
 
 from tests.conftest import make_settings
 
+SUPABASE: dict[str, object] = {
+    "supabase_url": "https://ref.supabase.co",
+    "supabase_jwt_issuer": "https://ref.supabase.co/auth/v1",
+    "supabase_jwks_url": "https://ref.supabase.co/auth/v1/.well-known/jwks.json",
+}
+
 
 def test_supabase_url_normalised_to_asyncpg() -> None:
     s = make_settings(database_url="postgresql://u:p@host:5432/postgres")
@@ -30,6 +36,11 @@ def test_cors_origins_parsed_from_comma_string() -> None:
         ({"cors_origins": []}, "CORS_ORIGINS must list"),
         ({"cors_origins": ["*"]}, "no '*'"),
         ({"cors_origins": ["http://insecure.example.edu"]}, "https://"),
+        ({"supabase_url": None}, "SUPABASE_URL is required"),
+        ({"supabase_jwt_issuer": None}, "SUPABASE_JWT_ISSUER is required"),
+        ({"supabase_jwks_url": None}, "SUPABASE_JWKS_URL is required"),
+        ({"supabase_jwks_url": "http://x.supabase.co/jwks"}, "SUPABASE_JWKS_URL must be an https"),
+        ({"auth_redirect_url": "http://localhost/x"}, "AUTH_REDIRECT_URL must be an https"),
     ],
 )
 def test_production_config_is_validated(overrides: dict[str, object], fragment: str) -> None:
@@ -38,6 +49,7 @@ def test_production_config_is_validated(overrides: dict[str, object], fragment: 
         "database_url": "postgresql://u:p@host/db",
         "database_ssl": True,
         "cors_origins": ["https://papermark.example.edu"],
+        **SUPABASE,
     }
     base.update(overrides)
     with pytest.raises(ValidationError, match=fragment):
@@ -50,6 +62,8 @@ def test_valid_production_config() -> None:
         database_url="postgresql://u:p@host/db",
         database_ssl=True,
         cors_origins=["https://papermark.example.edu"],
+        **SUPABASE,
     )
     assert s.is_production
+    assert not s.auth_admin_configured  # secret key is optional
     assert s.ai_provider == "none"
