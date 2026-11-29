@@ -7,6 +7,7 @@ import { bundlesApi } from '../../api/bundles'
 import { teachersApi } from '../../api/teachers'
 import { Alert } from '../../components/ui/Alert'
 import { PageHeader } from '../../components/ui/misc'
+import { BarChart } from '../../components/charts/BarChart'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import type { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
@@ -31,6 +32,13 @@ function useTeacherCount(isActive: boolean | undefined) {
     queryFn: () => teachersApi.list({ is_active: isActive, page_size: 1 }),
     select: (page) => page.total,
   })
+}
+
+// Pipeline order, so the chart reads left to right like the workflow.
+const PIPELINE = ['uploading', 'validating', 'ready', 'assigned', 'in_evaluation', 'evaluated', 'under_review', 'approved', 'rejected']
+const STAGE_LABEL: Record<string, string> = {
+  uploading: 'Uploading', validating: 'Checking', ready: 'Ready', assigned: 'Assigned', in_evaluation: 'Evaluating',
+  evaluated: 'Evaluated', under_review: 'In review', approved: 'Approved', rejected: 'Rejected',
 }
 
 function Breakdown({ values, empty }: { values: Record<string, number>; empty: string }) {
@@ -94,7 +102,18 @@ export function AdminHomePage() {
           </section>
           <section className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
             <h2 className="mb-3 text-base font-semibold">Answer scripts by status</h2>
-            <Breakdown values={overview.data.scripts_by_status} empty="No scripts uploaded yet." />
+            {Object.keys(overview.data.scripts_by_status).length === 0 ? (
+              <p className="text-sm text-slate-500">No scripts uploaded yet.</p>
+            ) : (
+              <BarChart
+                title="Scripts at each stage"
+                valueLabel="Scripts"
+                data={PIPELINE.filter((st) => overview.data.scripts_by_status[st] !== undefined).map((st) => ({
+                  label: STAGE_LABEL[st] ?? st,
+                  value: overview.data.scripts_by_status[st] ?? 0,
+                }))}
+              />
+            )}
           </section>
           <section className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
             <h2 className="mb-3 text-base font-semibold">Evaluation progress</h2>

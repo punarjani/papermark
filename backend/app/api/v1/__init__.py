@@ -7,6 +7,7 @@ from app.api.v1 import (
     health,
     jobs,
     me,
+    reports,
     results,
     submissions,
     teachers,
@@ -24,3 +25,4 @@ api_router.include_router(workspace.router)
 api_router.include_router(results.router)
 api_router.include_router(jobs.router)
 api_router.include_router(ai.router)
+api_router.include_router(reports.router)
