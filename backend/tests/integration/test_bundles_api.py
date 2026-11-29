@@ -357,3 +357,13 @@ async def test_dashboards_and_progress(api: ApiEnv, admin_h: dict[str, str]) -> 
     assert (
         await api.client.get(f"/api/v1/exams/{exam_id}/progress", headers=th)
     ).status_code == 403
+
+
+async def test_list_filter_by_bundle_membership(api: ApiEnv, admin_h: dict[str, str]) -> None:
+    exam_id, subs, _, _ = await setup(api, admin_h, n=3)
+    await bundle(api, admin_h, exam_id, subs[:1])
+    base = f"/api/v1/exams/{exam_id}/submissions"
+    free = (await api.client.get(f"{base}?assigned=false", headers=admin_h)).json()["items"]
+    taken = (await api.client.get(f"{base}?assigned=true", headers=admin_h)).json()["items"]
+    assert sorted(s["id"] for s in free) == sorted(subs[1:])
+    assert [s["id"] for s in taken] == [subs[0]]

@@ -80,8 +80,12 @@ async def list_submissions(
     status: SubmissionStatus | None = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
     sort: Annotated[str, Query(max_length=30)] = "register_number",
+    assigned: bool | None = None,
 ) -> SubmissionList:
-    items, total, counts = await svc.list_submissions(db, admin, exam_id, page, status, q, sort)
+    """`assigned=false`: scripts not yet placed in a bundle."""
+    items, total, counts = await svc.list_submissions(
+        db, admin, exam_id, page, status, q, sort, assigned
+    )
     return SubmissionList(
         items=items, page=page.page, page_size=page.page_size, total=total, counts=counts
     )
