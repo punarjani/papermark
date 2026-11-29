@@ -201,7 +201,7 @@ async def test_annotation_roundtrip_and_versioning(api: ApiEnv, admin_h: dict[st
     assert r.json()["error"]["details"][0]["message"] == "2"
 
     moved = {**stroke, "data": {**stroke["data"], "color": "#000000"}}
-    r = await put_batch(api, th, sid, 2, [moved], deletes=[tick["id"]])
+    r = await put_batch(api, th, sid, 2, [moved], deletes=[str(tick["id"])])
     assert r.json() == {"version": 3, "applied": 2}
     listed = (await api.client.get(f"/api/v1/sessions/{sid}/annotations", headers=th)).json()
     assert {a["id"] for a in listed} == {stroke["id"], note["id"]}
@@ -302,7 +302,7 @@ async def test_marks_totals_validation_and_history(api: ApiEnv, admin_h: dict[st
     )
     assert stale.status_code == 409
 
-    bad_cases = [
+    bad_cases: list[tuple[dict[str, Any], str]] = [
         ({"exam_question_id": q["1"], "awarded_marks": "4.5"}, "exceeds the maximum"),
         ({"exam_question_id": q["1"], "awarded_marks": "1.3"}, "multiples of 0.50"),
         ({"exam_question_id": q["2"], "awarded_marks": "1"}, "without sub-questions"),
