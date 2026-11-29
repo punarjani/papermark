@@ -1,6 +1,6 @@
 # PaperMark — Project Completion Tracker
 
-Last updated: 2026-11-29 · Branch: `feature/phase-9-reports`
+Last updated: 2026-11-29 · Branch: `feature/phase-10-google`
 
 Completion is counted only from **verified** deliverables (tests passing, behaviour
 demonstrated). Files that exist but are not verified do not count.
@@ -10,8 +10,8 @@ demonstrated). Files that exist but are not verified do not count.
 | Measure | Value |
 |---|---|
 | Phases verified complete (deployed and demonstrated) | 1 of 12 (Phase 0) |
-| Phases implemented and verified locally (awaiting merge/deploy approval) | 9 (Phases 1–9; Phase 8 with deterministic providers only) |
-| Approximate overall completion | **~78 %** (Phase 0 complete; Phases 1–9 implemented and tested locally, live demonstration pending, no real AI model run yet; 12 phases weighted equally) |
+| Phases implemented and verified locally (awaiting merge/deploy approval) | 10 (Phases 1–10; Phase 8 with deterministic providers, Phase 10 with a mocked Google) |
+| Approximate overall completion | **~86 %** (Phase 0 complete; Phases 1–10 implemented and tested locally, live demonstration pending, no real AI model or Google account used yet; 12 phases weighted equally) |
 
 Phase order is the approved plan in [docs/05-development-plan.md](05-development-plan.md).
 The master brief's functional areas are mapped onto these phases; no phase was renamed,
@@ -64,7 +64,8 @@ merged or reordered.
 | 7 | **Implemented and tested locally** (311 backend + 145 frontend tests; pixel-sampled renderer) | `feature/phase-7-evaluated-pdf` (stacked on Phase 6; PR to be opened) |
 | 8 | **Implemented and tested locally with deterministic providers** (345 backend + 150 frontend tests); real-model agreement not measured (no Ollama / institution server) | `feature/phase-8-ai` (stacked on Phase 7; PR to be opened) |
 | 9 | **Implemented and tested locally** (351 backend + 152 frontend tests, 2 Playwright) | `feature/phase-9-reports` (stacked on Phase 8; PR to be opened) |
-| 10–11 | Not started | — |
+| 10 | **Implemented and tested locally against a mocked Google** (359 backend + 156 frontend tests) | `feature/phase-10-google` (stacked on Phase 9; PR to be opened) |
+| 11 | Not started | — |
 
 ## Test results (latest verified)
 
@@ -95,6 +96,8 @@ merged or reordered.
 | AI agreement (real model) | **Not run** — needs Ollama or the institution server | — |
 | Backend (Phase 9) | 351 passed; ruff, format, mypy --strict clean | local embedded PostgreSQL, 2026-11-29 |
 | Frontend (Phase 9) | 152 passed; tsc, oxlint clean; build OK; Playwright 2 passed | local, 2026-11-29 |
+| Backend (Phase 10) | 359 passed; ruff, format, mypy --strict clean | local embedded PostgreSQL, 2026-11-29 |
+| Frontend (Phase 10) | 156 passed; tsc, oxlint clean; build OK; Playwright 2 passed | local, 2026-11-29 |
 
 ## Known defects
 

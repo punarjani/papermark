@@ -5,6 +5,7 @@ from app.api.v1 import (
     bundles,
     exams,
     health,
+    integrations,
     jobs,
     me,
     reports,
@@ -26,3 +27,4 @@ api_router.include_router(results.router)
 api_router.include_router(jobs.router)
 api_router.include_router(ai.router)
 api_router.include_router(reports.router)
+api_router.include_router(integrations.router)

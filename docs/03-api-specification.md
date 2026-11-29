@@ -192,7 +192,10 @@ session other than `:submit` by the assigned teacher.
 | GET | `/integrations/google/{id}/classroom/courses/{cid}/coursework` | List coursework |
 | GET | `/integrations/google/{id}/forms/{form_id}` | Form metadata and questions |
 | POST | `/exams/{id}/external-sources` | Link exam to coursework or form (+ register-number mapping) |
-| POST | `/exams/{id}/external-sources/{sid}:import` | Job: pull PDF submissions → `submissions` (same validation as uploads) |
+| POST | `/exams/{id}/external-sources/{sid}:import` | Job: pull PDF submissions → `submissions` (same validation as uploads; idempotent) |
+| GET | `/exams/{id}/external-sources` | Linked sources with the last import result |
+
+`POST /integrations/google/oauth/start` takes `{provider: google_classroom|google_forms}`; each connection is for one product with read-only scopes (ADR 0009). The callback redirects to `GOOGLE_POST_CONNECT_URL?google=<outcome>`.
 
 ## 12. Audit and settings (admin)
 

@@ -72,6 +72,11 @@ export const routes: RouteObject[] = [
                       })),
                   },
                   {
+                    path: 'integrations',
+                    lazy: () =>
+                      import('../features/integrations/IntegrationsPage').then((m) => ({ Component: m.IntegrationsPage })),
+                  },
+                  {
                     path: 'ai',
                     lazy: () => import('../features/ai/AISettingsPage').then((m) => ({ Component: m.AISettingsPage })),
                   },

@@ -79,6 +79,17 @@ class Settings(BaseSettings):
     hosted_ai_base_url: str | None = None
     hosted_ai_api_key: SecretStr | None = None
 
+    # Google Classroom / Forms (Phase 10). All optional: manual upload never depends on them.
+    # TOKEN_ENCRYPTION_KEY: 32 random bytes, base64url (encrypts Google refresh tokens).
+    token_encryption_key: SecretStr | None = None
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    # Must be the API's callback: https://<api>/api/v1/integrations/google/oauth/callback
+    google_redirect_uri: str | None = None
+    # Where the browser lands after connecting (frontend page).
+    google_post_connect_url: str | None = None
+    google_max_import_files: int = Field(default=500, ge=1, le=5000)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
