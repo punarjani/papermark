@@ -115,7 +115,7 @@ Login, logout, refresh and password reset are handled by Supabase Auth from the 
 | GET | `/sessions/{id}/marks` | A/T | Marks + backend-computed section and overall totals |
 | PUT | `/sessions/{id}/marks` | T | `If-Match`. Body `{marks:[{exam_question_id, awarded_marks, not_attempted, comment}]}`. Returns validated totals |
 | POST | `/sessions/{id}:validate` | T | Dry-run submit; returns missing/invalid questions |
-| POST | `/sessions/{id}:submit` | T | Final validation, freeze, enqueue evaluated-PDF job |
+| POST | `/sessions/{id}:submit` | T | `If-Match` (optional). Final validation (422 `SUBMIT_INCOMPLETE` with one detail per question), freeze, create or refresh the `pending_review` result, enqueue evaluated-PDF job (Phase 7) |
 | POST | `/sessions/{id}:reopen` | A | Body `{reason}` |
 | GET | `/sessions/{id}/history` | A/T | Mark change history for the session |
 
@@ -124,7 +124,7 @@ Login, logout, refresh and password reset are handled by Supabase Auth from the 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/exams/{id}/results` | Results list; filter `status` (`pending_review`, `approved`, `withheld`) |
-| GET | `/results/{id}` | Result with question marks, source valuation, AI decisions, history |
+| GET | `/results/{id}` | Result with question marks (final and teacher's), source valuation, AI decisions, history, plus the audited 5-minute signed file URL, pages and annotations for the read-only review viewer (ADR 0006 §6) |
 | PUT | `/results/{id}/marks` | `If-Match`. Correct marks; each changed mark requires `correction_reason`. Never edits the teacher's valuation |
 | POST | `/results/{id}:approve` | Final approval. Requires the source valuation to be teacher-submitted |
 | POST | `/results/{id}:withhold` | Body `{reason}` |

@@ -40,6 +40,9 @@ export interface SessionInfo {
   last_page: number
   computed_total: string | null
   last_saved_at: string | null
+  submitted_at?: string | null
+  reopened_at?: string | null
+  reopen_reason?: string | null
 }
 
 export interface MarkIn {

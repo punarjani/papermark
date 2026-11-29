@@ -26,6 +26,8 @@ class SessionOut(BaseModel):
     started_at: datetime
     last_saved_at: datetime | None
     submitted_at: datetime | None
+    reopened_at: datetime | None = None
+    reopen_reason: str | None = None
 
 
 class AnnotationOut(BaseModel):

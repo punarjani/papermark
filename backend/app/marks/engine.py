@@ -9,7 +9,11 @@
 * A top-level question is "attempted" if any of its leaves has awarded marks.
 
 The client shows its own preview; these numbers are the ones that are stored.
-Validation, submission and completeness rules for submitting are completed in Phase 6.
+
+Submission completeness (docs/01 §4.3, ADR 0006):
+* Outside "answer any N" sections every non-optional leaf needs marks or "not attempted".
+* In "answer any N" sections a question is optional as a whole, but a question that was
+  started (any leaf marked) must be finished: all its leaves marked or "not attempted".
 """
 
 from __future__ import annotations
@@ -123,3 +127,55 @@ def compute_totals(
         )
     overall = min(sum((s.total for s in out), ZERO), exam_max).quantize(ZERO)
     return Totals(sections=out, overall=overall, max=exam_max, unmarked_question_ids=unmarked)
+
+
+@dataclass(frozen=True)
+class SubmitProblem:
+    question_id: uuid.UUID
+    issue: str  # "unmarked" | "incomplete_choice_question"
+    message: str
+
+
+def submission_problems(
+    sections: list[SectionDef], marks: dict[uuid.UUID, MarkValue], numbers: dict[uuid.UUID, str]
+) -> list[SubmitProblem]:
+    """Everything that blocks submitting; empty means the valuation can be submitted."""
+
+    def decided(leaf: QuestionDef) -> bool:
+        m = marks.get(leaf.id)
+        return m is not None and (m.awarded is not None or m.not_attempted)
+
+    out: list[SubmitProblem] = []
+    for section in sections:
+        for q in section.questions:
+            qleaves = leaves(q)
+            if section.required_answers is None:
+                if q.is_optional:
+                    continue
+                for leaf in qleaves:
+                    if not decided(leaf):
+                        out.append(
+                            SubmitProblem(
+                                leaf.id,
+                                "unmarked",
+                                f"Question {numbers.get(leaf.id, '?')} has no marks and is not "
+                                "marked as not attempted",
+                            )
+                        )
+            else:
+                started = any(
+                    (m := marks.get(leaf.id)) is not None and m.awarded is not None
+                    for leaf in qleaves
+                )
+                if started:
+                    for leaf in qleaves:
+                        if not decided(leaf):
+                            out.append(
+                                SubmitProblem(
+                                    leaf.id,
+                                    "incomplete_choice_question",
+                                    f"Question {numbers.get(leaf.id, '?')} is part of an "
+                                    "answered question; enter marks or mark it not attempted",
+                                )
+                            )
+    return out

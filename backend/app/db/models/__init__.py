@@ -26,6 +26,12 @@ from app.db.models.exam import (
     ValuationMode,
 )
 from app.db.models.profile import Profile, UserRole
+from app.db.models.result import (
+    ResultMethod,
+    ResultQuestionMark,
+    ResultStatus,
+    SubmissionResult,
+)
 from app.db.models.settings import AppSetting
 from app.db.models.submission import (
     Submission,
@@ -55,9 +61,13 @@ __all__ = [
     "Profile",
     "QuestionMark",
     "QuestionMarkHistory",
+    "ResultMethod",
+    "ResultQuestionMark",
+    "ResultStatus",
     "SessionStatus",
     "Submission",
     "SubmissionPage",
+    "SubmissionResult",
     "SubmissionSource",
     "SubmissionStatus",
     "UserRole",

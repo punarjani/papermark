@@ -403,6 +403,8 @@ The **final approved marks** for a submission. Separate from valuations, so teac
 Check: `status <> 'approved' or (approved_by is not null and approved_at is not null)`.
 Trigger: a result can be created only from a session with `status = 'submitted'` — **teacher approval is mandatory before finalisation**. An approved result is read-only unless an admin reopens it (audited).
 
+Implemented in `0007` (ADR 0006): reason checks use `coalesce(reason, '')` so NULL is refused; `app.submit_session()` and `app.reopen_session()` are the only paths that freeze or unfreeze a valuation.
+
 ### 4.13c `result_question_marks` **(added)**
 
 | Column | Type | Constraints |
