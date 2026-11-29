@@ -1,0 +1,6 @@
+# Reviewed gitleaks findings, ignored by exact fingerprint (commit:file:rule:line).
+# Each entry is a synthetic test value in a commit that cannot be rewritten; the value
+# itself was replaced in a later commit. Any other finding still fails repo-guard.
+
+# Phase 5: fake Supabase publishable key for the mocked Playwright run (replaced in 8f380c6).
+a764abe6e54cddab63db2378798aa48b04010e55:frontend/playwright.config.ts:generic-api-key:31

@@ -1,6 +1,6 @@
 # PaperMark — Project Completion Tracker
 
-Last updated: 2026-11-29 · Branch: `feature/phase-1-auth`
+Last updated: 2026-11-29 · Branch: `feature/phase-5-workspace`
 
 Completion is counted only from **verified** deliverables (tests passing, behaviour
 demonstrated). Files that exist but are not verified do not count.
@@ -10,8 +10,8 @@ demonstrated). Files that exist but are not verified do not count.
 | Measure | Value |
 |---|---|
 | Phases verified complete (deployed and demonstrated) | 1 of 12 (Phase 0) |
-| Phases implemented and verified locally (awaiting merge/deploy approval) | 4 (Phases 1–4) |
-| Approximate overall completion | **~37 %** (Phase 0 complete; Phases 1–4 implemented and tested locally, live demonstration pending; 12 phases weighted equally) |
+| Phases implemented and verified locally (awaiting merge/deploy approval) | 5 (Phases 1–5) |
+| Approximate overall completion | **~45 %** (Phase 0 complete; Phases 1–5 implemented and tested locally, live demonstration pending; 12 phases weighted equally) |
 
 Phase order is the approved plan in [docs/05-development-plan.md](05-development-plan.md).
 The master brief's functional areas are mapped onto these phases; no phase was renamed,
@@ -59,7 +59,8 @@ merged or reordered.
 | 2 | **Implemented and tested locally** (197 backend + 71 frontend tests at this branch) | `feature/phase-2-exams` (stacked PR) |
 | 3 | **Implemented and tested locally** (233 backend + 79 frontend tests at this branch); real Supabase Storage calls not yet exercised (needs secret key on a deployment) | `feature/phase-3-submissions` (stacked PR) |
 | 4 | **Implemented and tested locally** (247 backend + 85 frontend tests at this branch) | `feature/phase-4-bundles` (stacked PR) |
-| 5–11 | Not started | — |
+| 5 | **Implemented and tested locally** (287 backend + 133 frontend tests, 1 Playwright drawing test in Edge) | `feature/phase-5-workspace` (stacked on Phase 4; PR to be opened) |
+| 6–11 | Not started | — |
 
 ## Test results (latest verified)
 
@@ -78,12 +79,17 @@ merged or reordered.
 | CI (PR #3, Phase 3) | backend-ci, frontend-ci, repo-guard, ai-deps green | GitHub Actions, 2026-11-29 |
 | Backend (Phase 4) | 247 passed; ruff, format, mypy --strict clean | local, 2026-11-29 |
 | Frontend (Phase 4) | 85 passed; tsc, oxlint clean; build OK; bundle scan clean | local, 2026-11-29 |
+| Backend (Phase 5) | 287 passed; ruff, format, mypy --strict clean | local embedded PostgreSQL, 2026-11-29 |
+| Frontend (Phase 5) | 133 passed; tsc, oxlint clean; build OK; bundle scan clean | local, 2026-11-29 |
+| Playwright (Phase 5) | drawing test passed (real PDF.js + Fabric, API mocked) | local Microsoft Edge, 2026-11-29 |
 
 ## Known defects
 
 | ID | Defect | Status |
 |---|---|---|
 | D-1-1 | `.gitignore` rule `models/` hid `backend/app/db/models` from git; CI failed on PR #1 | **Fixed** (`7290623`), rule narrowed to model-weight folders |
+| D-5-1 | IndexedDB queue test hung under fake timers (`setImmediate` faked) | **Fixed** (Phase 5) |
+| D-5-2 | Strokes offset after the PDF finished loading (layout shift under Fabric's cached offset) | **Fixed** (Phase 5), Playwright regression test |
 | D-0-1 | Stray Cloudflare Workers project `papermark` builds on every push and fails (`Workers Builds: papermark`) | Open — account owner to delete or disconnect it (Phase 0 report) |
 
 ## Security findings

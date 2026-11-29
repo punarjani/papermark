@@ -140,6 +140,13 @@ export const routes: RouteObject[] = [
                         Component: m.TeacherBundlePage,
                       })),
                   },
+                  {
+                    path: 'scripts/:assignmentId',
+                    lazy: () =>
+                      import('../features/workspace/WorkspacePage').then((m) => ({
+                        Component: m.WorkspacePage,
+                      })),
+                  },
                 ],
               },
             ],
