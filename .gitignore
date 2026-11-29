@@ -60,9 +60,10 @@ frontend/test-results/
 frontend/playwright-report/
 *.tsbuildinfo
 
-# AI models and caches
+# AI models and caches (model weight folders only; not source packages such as app/db/models)
 .paddleocr/
-models/
+/models/
+/backend/models/
 *.onnx
 *.pdparams
 
