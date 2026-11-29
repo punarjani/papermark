@@ -61,6 +61,7 @@ class Settings(BaseSettings):
 
     # Background jobs. On Render Free the runner lives inside the API process.
     run_jobs_in_process: bool = False
+    job_poll_seconds: float = Field(default=5.0, ge=0.5, le=300)
 
     # AI provider layer: "none" keeps the whole application fully usable without AI.
     ai_provider: Literal["none", "ollama", "institution", "hosted"] = "none"

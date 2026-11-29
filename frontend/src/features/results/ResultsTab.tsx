@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { jobsApi, saveBlob } from '../../api/jobs'
 import { resultsApi, type ResultStatus } from '../../api/results'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -28,6 +29,7 @@ export function ResultsTab() {
   const toast = useToast()
   const [filter, setFilter] = useState<ResultStatus | 'all'>('all')
   const [confirmBulk, setConfirmBulk] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const query = useQuery({
     queryKey: ['results', exam.id, filter],
     queryFn: () => resultsApi.list(exam.id, filter === 'all' ? undefined : filter),
@@ -44,6 +46,17 @@ export function ResultsTab() {
       toast.show((e as ApiError).message, 'error')
     },
   })
+
+  async function exportZip() {
+    setExporting(true)
+    try {
+      saveBlob(await jobsApi.exportZip(exam.id, true), `${exam.code ?? 'exam'}-evaluated.zip`)
+    } catch (e) {
+      toast.show((e as ApiError).message, 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   if (query.isPending) return <Spinner label="Loading results…" />
   if (query.isError) return <Alert tone="error">{(query.error as ApiError).message}</Alert>
@@ -64,7 +77,16 @@ export function ResultsTab() {
             {f.value !== 'all' && ` (${counts[f.value] ?? 0})`}
           </button>
         ))}
-        <Button className="ml-auto" disabled={pending === 0} onClick={() => setConfirmBulk(true)}>
+        <Button
+          className="ml-auto"
+          variant="secondary"
+          loading={exporting}
+          disabled={(counts.approved ?? 0) === 0}
+          onClick={() => void exportZip()}
+        >
+          Download approved PDFs (ZIP)
+        </Button>
+        <Button disabled={pending === 0} onClick={() => setConfirmBulk(true)}>
           Approve all without corrections
         </Button>
       </div>

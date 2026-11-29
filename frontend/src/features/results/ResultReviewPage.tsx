@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 
 import { examsApi } from '../../api/exams'
+import { jobsApi } from '../../api/jobs'
 import { evaluationApi, resultsApi, type Correction, type ResultDetail } from '../../api/results'
 import type { SessionBundle } from '../../api/workspace'
 import { Alert } from '../../components/ui/Alert'
@@ -56,6 +57,43 @@ export function ResultReviewPage() {
       title={`Review ${r.register_number}`}
       sidebar={<ReviewPanel result={r} />}
     />
+  )
+}
+
+/** Download the latest evaluated PDF (signed, audited) or queue a regeneration. */
+function EvaluatedPdfActions({ submissionId, canRegenerate }: { submissionId: string; canRegenerate: boolean }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  async function open() {
+    setBusy(true)
+    try {
+      const { url } = await jobsApi.evaluatedPdfUrl(submissionId)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (e) {
+      toast.show((e as ApiError).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function regenerate() {
+    try {
+      await jobsApi.regeneratePdf(submissionId)
+      toast.show('Evaluated PDF queued for regeneration', 'success')
+    } catch (e) {
+      toast.show((e as ApiError).message, 'error')
+    }
+  }
+  return (
+    <div className="mt-4 flex gap-2">
+      <Button size="sm" variant="secondary" loading={busy} onClick={() => void open()}>
+        Evaluated PDF
+      </Button>
+      {canRegenerate && (
+        <Button size="sm" variant="ghost" onClick={() => void regenerate()}>
+          Regenerate
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -235,6 +273,7 @@ export function ReviewPanel({ result: r }: { result: ResultDetail }) {
           </Button>
         )}
       </div>
+      <EvaluatedPdfActions submissionId={r.submission_id} canRegenerate={r.session?.status === 'submitted'} />
       {r.history.length > 0 && (
         <details className="mt-4">
           <summary className="cursor-pointer text-xs font-medium text-slate-700">History ({r.history.length})</summary>

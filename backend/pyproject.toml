@@ -54,7 +54,12 @@ exclude = ["migrations/"]
 
 [[tool.mypy.overrides]]
 # PyMuPDF ships without complete type hints.
-module = ["app.pdf.*", "tests.support.pdfs"]
+module = [
+    "app.pdf.*",
+    "tests.support.pdfs",
+    "tests.unit.test_evaluated_pdf",
+    "tests.integration.test_jobs_pdf",
+]
 disallow_untyped_calls = false
 
 [tool.pytest.ini_options]

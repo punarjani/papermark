@@ -25,6 +25,7 @@ from app.db.models.exam import (
     MarkingScheme,
     ValuationMode,
 )
+from app.db.models.job import AIDecision, AIEvaluation, AIStatus, Job, JobStatus
 from app.db.models.profile import Profile, UserRole
 from app.db.models.result import (
     ResultMethod,
@@ -41,6 +42,9 @@ from app.db.models.submission import (
 )
 
 __all__ = [
+    "AIDecision",
+    "AIEvaluation",
+    "AIStatus",
     "Annotation",
     "AnnotationType",
     "AppSetting",
@@ -55,6 +59,8 @@ __all__ = [
     "ExamQuestion",
     "ExamSection",
     "ExamStatus",
+    "Job",
+    "JobStatus",
     "MarkSource",
     "MarkingScheme",
     "PaperAssignment",
