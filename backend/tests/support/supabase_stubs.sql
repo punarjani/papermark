@@ -42,3 +42,24 @@ grant execute on function auth.uid() to anon, authenticated, service_role;
 
 -- Supabase's default: the Data API roles may use the public schema.
 grant usage on schema public to anon, authenticated, service_role;
+
+-- Supabase Storage metadata tables (only the columns PaperMark's migrations touch).
+create schema if not exists storage;
+
+create table if not exists storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean default false,
+  file_size_limit bigint,
+  allowed_mime_types text[],
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name text,
+  created_at timestamptz default now()
+);
+alter table storage.objects enable row level security;

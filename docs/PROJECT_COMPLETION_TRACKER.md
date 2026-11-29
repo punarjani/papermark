@@ -10,8 +10,8 @@ demonstrated). Files that exist but are not verified do not count.
 | Measure | Value |
 |---|---|
 | Phases verified complete (deployed and demonstrated) | 1 of 12 (Phase 0) |
-| Phases implemented and verified locally (awaiting merge/deploy approval) | 2 (Phases 1, 2) |
-| Approximate overall completion | **~22 %** (Phase 0 complete; Phases 1–2 implemented and tested locally, live demonstration pending; 12 phases weighted equally) |
+| Phases implemented and verified locally (awaiting merge/deploy approval) | 3 (Phases 1–3) |
+| Approximate overall completion | **~30 %** (Phase 0 complete; Phases 1–3 implemented and tested locally, live demonstration pending; 12 phases weighted equally) |
 
 Phase order is the approved plan in [docs/05-development-plan.md](05-development-plan.md).
 The master brief's functional areas are mapped onto these phases; no phase was renamed,
@@ -57,7 +57,8 @@ merged or reordered.
 | 0 | **Complete, deployed, verified** | merged (`93664c9`) |
 | 1 | **Implemented and tested locally** (143 backend + 56 frontend tests). Live exit demo pending approval-gated deployment steps (see phase-1 report) | `feature/phase-1-auth` (PR) |
 | 2 | **Implemented and tested locally** (197 backend + 71 frontend tests at this branch) | `feature/phase-2-exams` (stacked PR) |
-| 3–11 | Not started | — |
+| 3 | **Implemented and tested locally** (233 backend + 79 frontend tests at this branch); real Supabase Storage calls not yet exercised (needs secret key on a deployment) | `feature/phase-3-submissions` (stacked PR) |
+| 4–11 | Not started | — |
 
 ## Test results (latest verified)
 
@@ -70,6 +71,9 @@ merged or reordered.
 | CI (PR #1, Phase 1) | backend-ci, frontend-ci, repo-guard, ai-deps green after fixing an ignored `models/` package | GitHub Actions, 2026-11-29 |
 | Backend (Phase 2) | 197 passed, no warnings; ruff, format, mypy --strict clean | local, 2026-11-29 |
 | Frontend (Phase 2) | 71 passed; tsc, oxlint clean; build OK; bundle scan clean | local, 2026-11-29 |
+| CI (PR #2, Phase 2) | backend-ci, frontend-ci, repo-guard green | GitHub Actions, 2026-11-29 |
+| Backend (Phase 3) | 233 passed; ruff, format, mypy --strict clean | local, 2026-11-29 |
+| Frontend (Phase 3) | 79 passed; tsc, oxlint clean; build OK; bundle scan clean | local, 2026-11-29 |
 
 ## Known defects
 
@@ -108,6 +112,7 @@ frontend https://papermark-dev.pages.dev. Feature branches are not deployed.
 
 1. Phase 1 (PR #1): approval for merge and the deployment steps in the phase-1 report.
 2. Phase 2: stacked PR against `feature/phase-1-auth`; retarget to `main` after PR #1 merges.
-3. Phase 3 (`feature/phase-3-submissions`): private buckets and storage policies (`0004`),
-   Supabase Storage client, signed upload/download URLs, finalize/validation with PyMuPDF,
-   page geometry, duplicate detection, bulk upload UI; scheme document upload.
+3. Phase 3: stacked PR; real Storage calls verified after deployment approval.
+4. Phase 4 (`feature/phase-4-bundles`): bundles, auto-split, assign/reassign/revoke,
+   one-live-assignment constraint, teacher RLS for exams/structure/schemes/submissions
+   (`0005`), teacher dashboard and admin progress view.

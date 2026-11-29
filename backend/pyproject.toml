@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.14",
     "httpx>=0.28",
     "pyjwt[crypto]>=2.10",
+    "pymupdf>=1.25",
 ]
 
 [dependency-groups]
@@ -26,7 +27,6 @@ dev = [
 #   uv sync --group ai
 # Never installed on the API web service (see docs/01-system-architecture.md §7).
 ai = [
-    "pymupdf>=1.25",
     "paddlepaddle>=3.0,<3.3",
     "paddleocr>=3.0,<3.4",
 ]
@@ -50,6 +50,11 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 exclude = ["migrations/"]
+
+[[tool.mypy.overrides]]
+# PyMuPDF ships without complete type hints.
+module = ["app.pdf.*", "tests.support.pdfs"]
+disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

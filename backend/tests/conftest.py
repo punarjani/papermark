@@ -17,6 +17,7 @@ from app.main import create_app
 from tests.support.apply_stubs import apply as apply_stubs
 from tests.support.auth import ISSUER, FakeAuthAdmin, SigningKeys, new_signing_keys
 from tests.support.db import SeededUser, create_auth_user, run_alembic, seed_user
+from tests.support.storage import FakeStorage
 
 # Tests that need PostgreSQL read this. Point it at a disposable database only —
 # never at a Supabase project that holds real data. CI provides a Postgres service.
@@ -101,6 +102,7 @@ class ApiEnv:
     keys: SigningKeys
     auth_admin: FakeAuthAdmin
     engine: AsyncEngine
+    storage: FakeStorage
 
     def headers(self, user: SeededUser | uuid.UUID, **token_kwargs: Any) -> dict[str, str]:
         sub = user.id if isinstance(user, SeededUser) else user
@@ -116,12 +118,21 @@ async def api(db_engine: AsyncEngine, signing_keys: SigningKeys) -> AsyncIterato
         await create_auth_user(db_engine, user_id, email)
 
     fake = FakeAuthAdmin(create_auth_user=_create)
+    storage = FakeStorage()
     app = create_app(
         auth_settings(database_url=TEST_DATABASE_URL),
         jwks_fetcher=signing_keys.fetcher(),
         auth_admin=fake,
+        storage=storage,
     )
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
-            yield ApiEnv(app=app, client=c, keys=signing_keys, auth_admin=fake, engine=db_engine)
+            yield ApiEnv(
+                app=app,
+                client=c,
+                keys=signing_keys,
+                auth_admin=fake,
+                engine=db_engine,
+                storage=storage,
+            )

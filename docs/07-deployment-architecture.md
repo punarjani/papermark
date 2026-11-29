@@ -148,6 +148,9 @@ in the dashboard and never stored in git.
 | `SUPABASE_SECRET_KEY` | blank in Phase 0; from Phase 1 the secret key (`sb_secret_…`) for the Auth Admin API (invites, deactivation bans). Without it the API runs and invite endpoints return 503 `NOT_CONFIGURED` | **yes** | 1 |
 | `AUTH_REDIRECT_URL` | `https://<pages-project>.pages.dev/auth/set-password` (must be covered by Supabase Redirect URLs; defaults to first CORS origin + `/auth/set-password`) | no | 1 |
 | `SUPABASE_JWT_SECRET` | not set (only for projects still on the legacy HS256 secret) | yes | 1 |
+| `UPLOAD_MAX_FILE_MB` | `40` (default; Supabase Free caps objects at 50 MB) | no | 3 |
+| `UPLOAD_MAX_PAGES` | `200` (default) | no | 3 |
+| `SIGNED_DOWNLOAD_SECONDS` | `300` (default) | no | 3 |
 | `RUN_JOBS_IN_PROCESS` | `true` (`render.yaml`; see 4.1) | no | 7 |
 | `AI_PROVIDER` | `none` (`render.yaml`) | no | 8 |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_VISION_MODEL`, `AI_TEXT_MODEL` | not set | key: yes | 8 |

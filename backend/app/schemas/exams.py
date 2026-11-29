@@ -219,6 +219,8 @@ class SchemeCreate(BaseModel):
     rubric: list[RubricItem] = Field(default_factory=list, max_length=50)
     alternative_methods: list[AlternativeMethod] = Field(default_factory=list, max_length=10)
     evaluator_notes: str | None = Field(default=None, max_length=5000)
+    # Path returned by POST /exams/{id}/scheme-documents/upload-url (optional reference PDF).
+    document_path: str | None = Field(default=None, max_length=200)
 
     @field_validator("rubric")
     @classmethod
@@ -250,3 +252,16 @@ class ActiveSchemeOut(BaseModel):
     number: str
     max_marks: Decimal
     scheme: SchemeOut | None
+
+
+class SchemeDocumentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    file_name: str = Field(min_length=1, max_length=255, pattern=r"(?i)\.pdf$")
+    size_bytes: int = Field(gt=0)
+
+
+class SchemeDocumentSlot(BaseModel):
+    document_path: str
+    upload_url: str
+    expires_at: datetime

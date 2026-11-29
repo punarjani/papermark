@@ -104,6 +104,13 @@ export const routes: RouteObject[] = [
                             Component: m.SchemesTab,
                           })),
                       },
+                      {
+                        path: 'scripts',
+                        lazy: () =>
+                          import('../features/submissions/SubmissionsTab').then((m) => ({
+                            Component: m.SubmissionsTab,
+                          })),
+                      },
                     ],
                   },
                 ],

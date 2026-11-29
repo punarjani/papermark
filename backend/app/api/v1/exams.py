@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
+from app.api.v1.submissions import SettingsDep, StorageDep
 from app.audit import AuditContext
 from app.core.deps import AdminUser, DatabaseDep
 from app.db.models import ExamStatus
@@ -15,10 +16,13 @@ from app.schemas.exams import (
     ExamOut,
     ExamUpdate,
     SchemeCreate,
+    SchemeDocumentRequest,
+    SchemeDocumentSlot,
     SchemeOut,
     StructureIn,
     StructureOut,
 )
+from app.schemas.submissions import FileUrl
 from app.services import exam_structure, exams, schemes
 
 router = APIRouter(prefix="/exams", tags=["exams"])
@@ -139,10 +143,19 @@ async def create_scheme_version(
     request: Request,
     admin: AdminUser,
     db: DatabaseDep,
+    storage: StorageDep,
+    settings: SettingsDep,
 ) -> SchemeOut:
     """New version; it becomes the active one. Earlier versions stay as history."""
     scheme = await schemes.create_version(
-        db, admin, exam_id, question_id, body, AuditContext.from_request(request)
+        db,
+        admin,
+        exam_id,
+        question_id,
+        body,
+        AuditContext.from_request(request),
+        storage,
+        settings,
     )
     return SchemeOut.model_validate(scheme)
 
@@ -152,3 +165,36 @@ async def active_schemes(
     exam_id: uuid.UUID, admin: AdminUser, db: DatabaseDep
 ) -> list[ActiveSchemeOut]:
     return await schemes.active_schemes(db, admin, exam_id)
+
+
+@router.post("/{exam_id}/scheme-documents/upload-url", response_model=SchemeDocumentSlot)
+async def scheme_document_upload_url(
+    exam_id: uuid.UUID,
+    body: SchemeDocumentRequest,
+    request: Request,
+    admin: AdminUser,
+    db: DatabaseDep,
+    storage: StorageDep,
+    settings: SettingsDep,
+) -> SchemeDocumentSlot:
+    """Signed upload URL for a reference PDF; pass `document_path` when creating a version."""
+    return await schemes.request_document_upload(
+        db, storage, settings, admin, exam_id, body, AuditContext.from_request(request)
+    )
+
+
+@router.get("/{exam_id}/marking-schemes/{scheme_id}/document-url", response_model=FileUrl)
+async def scheme_document_url(
+    exam_id: uuid.UUID,
+    scheme_id: uuid.UUID,
+    request: Request,
+    admin: AdminUser,
+    db: DatabaseDep,
+    storage: StorageDep,
+    settings: SettingsDep,
+) -> FileUrl:
+    """Short-lived signed URL for a scheme document. Audited."""
+    url = await schemes.document_url(
+        db, storage, settings, admin, exam_id, scheme_id, AuditContext.from_request(request)
+    )
+    return FileUrl(url=url, expires_in=settings.signed_download_seconds)

@@ -3,6 +3,8 @@ version becomes the active one, and evaluations/AI always reference a specific v
 
 from __future__ import annotations
 
+import asyncio
+import re
 import uuid
 from decimal import Decimal
 
@@ -11,12 +13,21 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import AuditContext, write_audit
+from app.config import Settings
 from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.db.models import ExamQuestion, ExamStatus, MarkingScheme
 from app.db.session import Database
-from app.schemas.exams import ActiveSchemeOut, SchemeCreate, SchemeOut
+from app.pdf.validate import PdfRejected, inspect_pdf
+from app.schemas.exams import (
+    ActiveSchemeOut,
+    SchemeCreate,
+    SchemeDocumentRequest,
+    SchemeDocumentSlot,
+    SchemeOut,
+)
 from app.services.exams import get_exam_row
+from app.storage.client import SCHEME_DOCUMENTS, ObjectNotFound, ObjectTooLarge, Storage
 
 
 async def _question(
@@ -59,7 +70,13 @@ async def create_version(
     question_id: uuid.UUID,
     data: SchemeCreate,
     ctx: AuditContext,
+    storage: Storage | None = None,
+    settings: Settings | None = None,
 ) -> MarkingScheme:
+    if data.document_path:
+        if storage is None or settings is None:
+            raise AppError(503, "NOT_CONFIGURED", "File storage is not available")
+        await _validate_document(storage, settings, exam_id, data.document_path)
     try:
         async with db.user_tx(admin.claims_json) as session:
             exam = await get_exam_row(session, exam_id)
@@ -87,11 +104,11 @@ async def create_version(
                         f"{question.number} is worth {question.max_marks}",
                         [{"field": "rubric", "issue": "total"}],
                     )
-            if not (data.model_answer or data.rubric or data.evaluator_notes):
+            if not (data.model_answer or data.rubric or data.evaluator_notes or data.document_path):
                 raise AppError(
                     422,
                     "VALIDATION_ERROR",
-                    "Provide a model answer, rubric points or evaluator notes",
+                    "Provide a model answer, rubric points, evaluator notes or a scheme document",
                 )
 
             current = await session.scalar(
@@ -118,6 +135,7 @@ async def create_version(
                         a.model_dump(mode="json") for a in data.alternative_methods
                     ],
                     evaluator_notes=(data.evaluator_notes or "").strip() or None,
+                    document_path=data.document_path,
                     is_active=True,
                     created_by=admin.id,
                 )
@@ -179,3 +197,110 @@ async def active_schemes(
             for q in questions
             if q.id not in parents
         ]
+
+
+SCHEME_DOCUMENT_MAX_PAGES = 500
+
+
+def _document_path_ok(exam_id: uuid.UUID, path: str) -> bool:
+    return re.fullmatch(rf"{exam_id}/[0-9a-f]{{32}}\.pdf", path) is not None
+
+
+async def request_document_upload(
+    db: Database,
+    storage: Storage,
+    settings: Settings,
+    admin: CurrentUser,
+    exam_id: uuid.UUID,
+    body: SchemeDocumentRequest,
+    ctx: AuditContext,
+) -> SchemeDocumentSlot:
+    if body.size_bytes > settings.upload_max_file_mb * 1024 * 1024:
+        raise AppError(
+            422, "VALIDATION_ERROR", f"The file is larger than {settings.upload_max_file_mb} MB."
+        )
+    async with db.user_tx(admin.claims_json) as session:
+        exam = await get_exam_row(session, exam_id)
+        if exam.status in (ExamStatus.completed, ExamStatus.archived):
+            raise AppError(
+                409, "INVALID_STATE", f"Marking schemes of a {exam.status.value} exam cannot change"
+            )
+        path = f"{exam_id}/{uuid.uuid4().hex}.pdf"
+        await write_audit(
+            session,
+            ctx,
+            action="scheme_document.upload_url",
+            entity_type="exam",
+            entity_id=exam_id,
+            exam_id=exam_id,
+            after={"document_path": path},
+        )
+    signed = await storage.signed_upload_url(SCHEME_DOCUMENTS, path)
+    return SchemeDocumentSlot(
+        document_path=path, upload_url=signed.url, expires_at=signed.expires_at
+    )
+
+
+async def _validate_document(
+    storage: Storage, settings: Settings, exam_id: uuid.UUID, path: str
+) -> None:
+    if not _document_path_ok(exam_id, path):
+        raise AppError(
+            422,
+            "VALIDATION_ERROR",
+            "Unknown scheme document",
+            [{"field": "document_path", "issue": "invalid"}],
+        )
+    max_bytes = settings.upload_max_file_mb * 1024 * 1024
+    try:
+        data = await storage.download(SCHEME_DOCUMENTS, path, max_bytes)
+        await asyncio.to_thread(
+            inspect_pdf, data, max_bytes=max_bytes, max_pages=SCHEME_DOCUMENT_MAX_PAGES
+        )
+    except ObjectNotFound as exc:
+        raise AppError(
+            422,
+            "VALIDATION_ERROR",
+            "The scheme document was not uploaded",
+            [{"field": "document_path", "issue": "missing"}],
+        ) from exc
+    except ObjectTooLarge as exc:
+        raise AppError(422, "VALIDATION_ERROR", "The scheme document is too large") from exc
+    except PdfRejected as exc:
+        raise AppError(
+            422,
+            "VALIDATION_ERROR",
+            f"Scheme document: {exc.reason}",
+            [{"field": "document_path", "issue": "invalid_pdf"}],
+        ) from exc
+
+
+async def document_url(
+    db: Database,
+    storage: Storage,
+    settings: Settings,
+    admin: CurrentUser,
+    exam_id: uuid.UUID,
+    scheme_id: uuid.UUID,
+    ctx: AuditContext,
+) -> str:
+    async with db.user_tx(admin.claims_json) as session:
+        scheme = await session.scalar(
+            select(MarkingScheme)
+            .join(ExamQuestion, ExamQuestion.id == MarkingScheme.exam_question_id)
+            .where(MarkingScheme.id == scheme_id, ExamQuestion.exam_id == exam_id)
+        )
+        if scheme is None or not scheme.document_path:
+            raise AppError(404, "NOT_FOUND", "Scheme document not found")
+        url = await storage.signed_download_url(
+            SCHEME_DOCUMENTS, scheme.document_path, settings.signed_download_seconds
+        )
+        await write_audit(
+            session,
+            ctx,
+            action="scheme_document.download_url",
+            entity_type="marking_scheme",
+            entity_id=scheme_id,
+            exam_id=exam_id,
+        )
+        return url
