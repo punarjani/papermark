@@ -1,0 +1,47 @@
+name: e2e
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/e2e.yml"]
+  pull_request:
+    paths: ["frontend/**", ".github/workflows/e2e.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  playwright:
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.57 (package-lock.json) cannot
+    # install browsers on. Move this together with a Playwright upgrade.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Built app under the production CSP; API and Supabase mocked at the network layer
+      # (e2e/fixtures.ts). No credentials, synthetic data only.
+      - run: npx playwright test
+        env:
+          CI: "true"
+          PW_CHANNEL: chromium
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+          retention-days: 7

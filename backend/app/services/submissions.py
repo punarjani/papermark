@@ -286,6 +286,7 @@ async def finalize(
                 action="submission.reject",
                 entity_type="submission",
                 entity_id=submission_id,
+                exam_id=sub.exam_id,
                 after={"reason": reason},
             )
         try:

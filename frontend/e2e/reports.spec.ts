@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-import { API, json, signIn } from './fixtures'
+import { API, cspViolations, json, signIn } from './fixtures'
 
 /** Phase 9: the reports tab renders charts and tables from the API (mocked, synthetic). */
 const admin = { id: '00000000-0000-4000-8000-0000000000a9', email: 'synthetic.admin@example.test', full_name: 'Synthetic Admin', role: 'admin' as const }
 
 test('reports tab renders the score distribution and question chart', async ({ page }) => {
+  const csp = cspViolations(page)
   await signIn(page, admin)
   await page.route(`${API}/exams/e1`, (r) =>
     json(r, {
@@ -41,4 +42,5 @@ test('reports tab renders the score distribution and question chart', async ({ p
   await page.locator('[role="graphics-symbol"][aria-label^="6 student"]').hover()
   await expect(page.getByRole('tooltip')).toContainText('6 student(s) scored 6–7')
   await page.screenshot({ path: 'test-results/reports.png', fullPage: true })
+  expect(csp).toEqual([])
 })

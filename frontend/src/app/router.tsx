@@ -72,6 +72,14 @@ export const routes: RouteObject[] = [
                       })),
                   },
                   {
+                    path: 'audit',
+                    lazy: () => import('../features/admin/AuditLogPage').then((m) => ({ Component: m.AuditLogPage })),
+                  },
+                  {
+                    path: 'settings',
+                    lazy: () => import('../features/admin/SettingsPage').then((m) => ({ Component: m.SettingsPage })),
+                  },
+                  {
                     path: 'integrations',
                     lazy: () =>
                       import('../features/integrations/IntegrationsPage').then((m) => ({ Component: m.IntegrationsPage })),

@@ -15,6 +15,7 @@ from app.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.ratelimit import RateLimitMiddleware
 from app.core.security import JwksFetcher, TokenVerifier
 from app.db.session import Database, build_engine, build_sessionmaker
 from app.integrations.supabase_auth import AuthAdmin, build_auth_admin
@@ -78,7 +79,12 @@ def create_app(
     app.state.storage = storage or build_storage(settings)
     app.state.invite_redirect_url = _invite_redirect_url(settings)
 
-    # Order: CORS is innermost so the request-context middleware also wraps CORS replies.
+    # Order (inner → outer): rate limit, CORS, request context. 429s therefore carry CORS
+    # headers (the browser can read them) and request IDs.
+    if settings.rate_limit_per_minute > 0:
+        app.add_middleware(
+            RateLimitMiddleware, prefix=settings.api_prefix, general=settings.rate_limit_per_minute
+        )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

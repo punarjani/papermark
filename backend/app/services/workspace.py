@@ -257,12 +257,18 @@ async def open_session(
                 raise AppError(404, "NOT_FOUND", "Assignment not found") from exc
             raise
         if existed is None:
+            exam_id = await session.scalar(
+                select(Submission.exam_id)
+                .join(PaperAssignment, PaperAssignment.submission_id == Submission.id)
+                .where(PaperAssignment.id == assignment_id)
+            )
             await write_audit(
                 session,
                 ctx,
                 action="session.open",
                 entity_type="evaluation_session",
                 entity_id=session_id,
+                exam_id=exam_id,
                 after={"assignment_id": str(assignment_id)},
             )
 

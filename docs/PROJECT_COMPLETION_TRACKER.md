@@ -1,6 +1,6 @@
 # PaperMark — Project Completion Tracker
 
-Last updated: 2026-11-29 · Branch: `feature/phase-10-google`
+Last updated: 2026-11-29 · Branch: `feature/phase-11-hardening`
 
 Completion is counted only from **verified** deliverables (tests passing, behaviour
 demonstrated). Files that exist but are not verified do not count.
@@ -10,8 +10,8 @@ demonstrated). Files that exist but are not verified do not count.
 | Measure | Value |
 |---|---|
 | Phases verified complete (deployed and demonstrated) | 1 of 12 (Phase 0) |
-| Phases implemented and verified locally (awaiting merge/deploy approval) | 10 (Phases 1–10; Phase 8 with deterministic providers, Phase 10 with a mocked Google) |
-| Approximate overall completion | **~86 %** (Phase 0 complete; Phases 1–10 implemented and tested locally, live demonstration pending, no real AI model or Google account used yet; 12 phases weighted equally) |
+| Phases implemented and verified locally (awaiting merge/deploy approval) | 11 (Phases 1–11; Phase 8 with deterministic providers, Phase 10 with a mocked Google) |
+| Approximate overall completion | **All 12 phases implemented; 1 of 12 deployed.** Remaining work is approval-gated: review/merge of the stacked PRs, deployment, live verification, a real AI model run and a real Google connection (see the final report) |
 
 Phase order is the approved plan in [docs/05-development-plan.md](05-development-plan.md).
 The master brief's functional areas are mapped onto these phases; no phase was renamed,
@@ -65,7 +65,7 @@ merged or reordered.
 | 8 | **Implemented and tested locally with deterministic providers** (345 backend + 150 frontend tests); real-model agreement not measured (no Ollama / institution server) | `feature/phase-8-ai` (stacked on Phase 7; PR to be opened) |
 | 9 | **Implemented and tested locally** (351 backend + 152 frontend tests, 2 Playwright) | `feature/phase-9-reports` (stacked on Phase 8; PR to be opened) |
 | 10 | **Implemented and tested locally against a mocked Google** (359 backend + 156 frontend tests) | `feature/phase-10-google` (stacked on Phase 9; PR to be opened) |
-| 11 | Not started | — |
+| 11 | **Implemented and tested locally** (364 backend + 160 frontend tests, 2 Playwright under CSP, load test, restore drill) | `feature/phase-11-hardening` (stacked on Phase 10; PR to be opened) |
 
 ## Test results (latest verified)
 
@@ -93,6 +93,9 @@ merged or reordered.
 | Frontend (Phase 7) | 145 passed; tsc, oxlint clean; build OK; bundle scan clean; Playwright 1 passed | local, 2026-11-29 |
 | Backend (Phase 8) | 345 passed; ruff, format, mypy --strict clean | local embedded PostgreSQL, 2026-11-29 |
 | Frontend (Phase 8) | 150 passed; tsc, oxlint clean; build OK; bundle scan clean; Playwright 1 passed | local, 2026-11-29 |
+| Backend (Phase 11) | 364 passed, 2 opt-in load tests; ruff, format, mypy --strict clean; pip-audit clean | local embedded PostgreSQL, 2026-11-29 |
+| Frontend (Phase 11) | 160 passed; build OK; npm audit 0; Playwright 2 passed under CSP | local Edge, 2026-11-29 |
+| End-to-end workflow (15 steps) | passed through the real API and database | local, 2026-11-29 |
 | AI agreement (real model) | **Not run** — needs Ollama or the institution server | — |
 | Backend (Phase 9) | 351 passed; ruff, format, mypy --strict clean | local embedded PostgreSQL, 2026-11-29 |
 | Frontend (Phase 9) | 152 passed; tsc, oxlint clean; build OK; Playwright 2 passed | local, 2026-11-29 |
@@ -109,16 +112,21 @@ merged or reordered.
 | D-6-1 | Reason checks accepted NULL (0006 history, 0007 corrections) | **Fixed** (0007, regression test) |
 | D-6-2 | 0007 downgrade with data broke re-upgrade | **Fixed** |
 | D-7-1 | Job "not due" right after enqueue on Windows (application vs database clock) | **Fixed** (database clock) |
+| D-11-1 | `session.open` / `submission.reject` audit rows lacked `exam_id` | **Fixed** (Phase 11, found by the end-to-end test) |
+| D-11-2 | Audit viewer failed on IP address values | **Fixed** (Phase 11) |
 | D-0-1 | Stray Cloudflare Workers project `papermark` builds on every push and fails (`Workers Builds: papermark`) | Open — account owner to delete or disconnect it (Phase 0 report) |
 
 ## Security findings
 
 | ID | Finding | Status |
 |---|---|---|
-| S-0-1 | Frontend has no `Content-Security-Policy` header | Open — needs per-environment origins; planned Phase 11 (build-time generated `_headers`) |
+| S-0-1 | Frontend has no `Content-Security-Policy` header | **Fixed** (Phase 11): build-generated CSP; browser suite runs under it with zero violations |
+| S-11-1 | Admin MFA not enforced | Open — enable Supabase TOTP, then require `aal2` (before production) |
+| S-11-2 | Rate limits are per API instance | Accepted for single-instance; shared store at scale-out |
+| S-11-3 | No independent penetration test | Open — before real student data |
 | S-1-1 | `SECURITY DEFINER` functions saw `current_user = postgres`, disabling the profile guard and audit anti-spoofing in the first draft | **Fixed before commit** (`app.caller_is_untrusted()`); covered by RLS tests |
 | S-1-2 | Supabase password minimum length is the default; client requires ≥ 10 | Open — dashboard setting (account owner) |
-| S-0-2 | Supabase Data API exposes `public` (docs/06 recommends removing it); protected by forced RLS and minimal grants | Accepted for development; revisit in Phase 11 |
+| S-0-2 | Supabase Data API exposes `public` (docs/06 recommends removing it); protected by forced RLS and minimal grants | Accepted for development; remove before production (docs/09) |
 
 ## External dependencies and required approvals
 
@@ -129,7 +137,9 @@ merged or reordered.
 | Real first admin account | Phase 1 exit demo on the live deployment | Approval required |
 | Institutional SMTP for Supabase Auth | Reliable invite / reset emails | Not configured (built-in sender is rate-limited) |
 | Institution GPU / Ollama host | Phase 8 production AI | Not available; local Ollama for development |
-| Google Workspace internal OAuth app | Phase 10 | Not available |
+| Google Workspace internal OAuth app, `GOOGLE_*`, `TOKEN_ENCRYPTION_KEY` | Phase 10 | Not available; connecting a real account requires approval |
+| Ollama (local) or institution AI server | Phase 8 real-model agreement measurement | Not available on this machine |
+| GitHub CLI / API access from this machine | Opening PRs and reading CI results | `gh` not installed; credential use for the API was blocked — PRs to be opened by the owner |
 | Paid tiers (Supabase Pro, Render Starter+) | Any real student data | Not purchased (approval required) |
 
 ## Deployment status
@@ -139,10 +149,15 @@ frontend https://papermark-dev.pages.dev. Feature branches are not deployed.
 
 ## Next actions
 
-1. Phase 1 (PR #1): approval for merge and the deployment steps in the phase-1 report.
-2. Phase 2: stacked PR against `feature/phase-1-auth`; retarget to `main` after PR #1 merges.
-3. Phase 3: stacked PR; real Storage calls verified after deployment approval.
-4. Phase 4: stacked PR.
-5. Phase 5 (`feature/phase-5-workspace`): sessions + annotations tables (part of `0006`),
-   PDF.js viewer, Fabric.js tools, normalized coordinates, batch sync with versioning,
-   IndexedDB offline queue, resume at last page.
+1. Open the stacked PRs for Phases 5–11 (branches pushed; see the final report for the order and
+   bases). Phases 1–4 PRs already exist.
+2. Review and merge in order (1 → 11), retargeting each PR to `main` after its parent merges.
+3. Before merging Phase 1: set `VITE_SUPABASE_*` on Cloudflare Pages; then the deployment
+   steps in each phase report (secrets on Render, migrations 0002–0010 via the `migrate`
+   workflow, first admin account) — each needs your approval.
+4. Live verification on the deployed environment (health, sign-in, full workflow with
+   synthetic data).
+5. Real-model AI agreement run (Ollama or institution server); Google connection with an
+   institutional OAuth client — both approval-gated.
+6. Production readiness: admin MFA, remove `public` from the Data API, paid plans, backups,
+   penetration test.
