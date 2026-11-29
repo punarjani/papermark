@@ -236,6 +236,7 @@ describe('SchemesTab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save as version 1' }))
     await waitFor(() =>
       expect(examsApi.createScheme).toHaveBeenCalledWith('e1', 'q1', {
+        document_path: null,
         model_answer: null,
         evaluator_notes: null,
         alternative_methods: [],

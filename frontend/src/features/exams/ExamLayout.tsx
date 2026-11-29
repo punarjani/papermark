@@ -139,6 +139,9 @@ export function ExamLayout() {
         <NavLink to="schemes" className={tab}>
           Marking schemes
         </NavLink>
+        <NavLink to="scripts" className={tab}>
+          Answer scripts
+        </NavLink>
       </nav>
       <Outlet context={{ exam } satisfies ExamContext} />
 

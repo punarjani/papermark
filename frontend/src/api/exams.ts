@@ -126,6 +126,7 @@ export interface Scheme {
 }
 
 export interface SchemeInput {
+  document_path?: string | null
   model_answer?: string | null
   rubric: RubricItem[]
   alternative_methods: Array<{ description: string }>
@@ -176,4 +177,17 @@ export const examsApi = {
     ),
   activeSchemes: (examId: string) =>
     call(() => api().get<ActiveScheme[]>(`/exams/${examId}/marking-schemes/active`)),
+  schemeDocumentUpload: (examId: string, file: { file_name: string; size_bytes: number }) =>
+    call(() =>
+      api().post<{ document_path: string; upload_url: string; expires_at: string }>(
+        `/exams/${examId}/scheme-documents/upload-url`,
+        file,
+      ),
+    ),
+  schemeDocumentUrl: (examId: string, schemeId: string) =>
+    call(() =>
+      api().get<{ url: string; expires_in: number }>(
+        `/exams/${examId}/marking-schemes/${schemeId}/document-url`,
+      ),
+    ),
 }

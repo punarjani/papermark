@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, CircleDashed, FileText, Plus, Trash2 } from 'lucide-react'
+import { CircleCheck, CircleDashed, ExternalLink, FileText, Paperclip, Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
 import { examsApi, type ActiveScheme, type RubricItem, type Scheme } from '../../api/exams'
@@ -11,6 +11,7 @@ import { useToast } from '../../components/ui/toast-context'
 import type { ApiError } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 import { formatCents, formatMarks, sumCents, toCents } from '../../lib/marks'
+import { looksLikePdf, putToSignedUrl } from '../../lib/upload'
 import { useExam } from './exam-context'
 
 interface RubricRow extends Omit<RubricItem, 'keywords'> {
@@ -18,8 +19,26 @@ interface RubricRow extends Omit<RubricItem, 'keywords'> {
 }
 
 function SchemeView({ scheme }: { scheme: Scheme }) {
+  const exam = useExam()
+  const toast = useToast()
+  const openDocument = useMutation({
+    mutationFn: () => examsApi.schemeDocumentUrl(exam.id, scheme.id),
+    onSuccess: ({ url }) => window.open(url, '_blank', 'noopener,noreferrer'),
+    onError: (err: ApiError) => toast.show(err.message, 'error'),
+  })
   return (
     <div className="space-y-3 text-sm">
+      {scheme.document_path && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => openDocument.mutate()}
+          loading={openDocument.isPending}
+          icon={<ExternalLink aria-hidden className="h-4 w-4" />}
+        >
+          Open scheme document
+        </Button>
+      )}
       {scheme.model_answer && (
         <div>
           <h4 className="font-medium text-slate-700">Model answer</h4>
@@ -88,12 +107,23 @@ function NewVersionForm({
     (base?.rubric ?? []).map((r) => ({ ...r, keywords: r.keywords.join(', ') })),
   )
   const [error, setError] = useState<string | null>(null)
+  const [document, setDocument] = useState<File | null>(null)
   const maxCents = toCents(question.max_marks) ?? 0
   const rubricCents = sumCents(rubric.map((r) => r.marks))
 
   const mutation = useMutation({
-    mutationFn: () =>
-      examsApi.createScheme(exam.id, question.exam_question_id, {
+    mutationFn: async () => {
+      let documentPath: string | null = null
+      if (document) {
+        const slot = await examsApi.schemeDocumentUpload(exam.id, {
+          file_name: document.name,
+          size_bytes: document.size,
+        })
+        await putToSignedUrl(slot.upload_url, document)
+        documentPath = slot.document_path
+      }
+      return examsApi.createScheme(exam.id, question.exam_question_id, {
+        document_path: documentPath,
         model_answer: modelAnswer.trim() || null,
         evaluator_notes: notes.trim() || null,
         alternative_methods: alternatives
@@ -107,16 +137,17 @@ function NewVersionForm({
           marks: r.marks.trim(),
           keywords: r.keywords.split(',').map((k) => k.trim()).filter(Boolean),
         })),
-      }),
+      })
+    },
     onSuccess: onSaved,
-    onError: (err: ApiError) => setError(err.message),
+    onError: (err: Error) => setError(err.message),
   })
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    if (!modelAnswer.trim() && rubric.length === 0 && !notes.trim()) {
-      setError('Provide a model answer, rubric points or evaluator notes.')
+    if (!modelAnswer.trim() && rubric.length === 0 && !notes.trim() && !document) {
+      setError('Provide a model answer, rubric points, evaluator notes or a scheme document.')
       return
     }
     if (rubric.some((r) => !r.id.trim() || !r.description.trim() || (toCents(r.marks) ?? 0) <= 0)) {
@@ -179,6 +210,28 @@ function NewVersionForm({
         onChange={(e) => setAlternatives(e.target.value)}
       />
       <TextArea label="Notes for evaluators" rows={2} maxLength={5000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <div>
+        <span className="text-sm font-medium text-slate-700">Scheme document (optional PDF)</span>
+        <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
+          <Paperclip aria-hidden className="h-4 w-4 text-slate-500" />
+          <span>{document ? document.name : 'Attach the official answer key or scheme'}</span>
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            className="sr-only"
+            aria-label="Scheme document"
+            onChange={async (e) => {
+              const file = e.target.files?.[0] ?? null
+              e.target.value = ''
+              if (file && !(await looksLikePdf(file))) {
+                setError('The scheme document must be a PDF.')
+                return
+              }
+              setDocument(file)
+            }}
+          />
+        </label>
+      </div>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel} disabled={mutation.isPending}>
           Cancel
