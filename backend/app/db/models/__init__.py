@@ -10,6 +10,12 @@ from app.db.models.exam import (
 )
 from app.db.models.profile import Profile, UserRole
 from app.db.models.settings import AppSetting
+from app.db.models.submission import (
+    Submission,
+    SubmissionPage,
+    SubmissionSource,
+    SubmissionStatus,
+)
 
 __all__ = [
     "AppSetting",
@@ -21,6 +27,10 @@ __all__ = [
     "ExamStatus",
     "MarkingScheme",
     "Profile",
+    "Submission",
+    "SubmissionPage",
+    "SubmissionSource",
+    "SubmissionStatus",
     "UserRole",
     "ValuationMode",
 ]

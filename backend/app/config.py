@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # Where invite / password-reset emails send users (frontend route that sets a password).
     auth_redirect_url: str | None = None
 
+    # Uploads (docs/06 §5). Supabase Free caps objects at 50 MB.
+    upload_max_file_mb: int = Field(default=40, ge=1, le=50)
+    upload_max_pages: int = Field(default=200, ge=1, le=2000)
+    signed_download_seconds: int = Field(default=300, ge=30, le=3600)
+
     # Background jobs. On Render Free the runner lives inside the API process.
     run_jobs_in_process: bool = False
 
