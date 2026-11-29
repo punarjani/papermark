@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { API, json, signIn, syntheticPdf } from './fixtures'
+import { API, cspViolations, json, signIn, syntheticPdf } from './fixtures'
 
 /**
  * Phase 5 drawing test (docs/05): real PDF.js rendering and Fabric.js input in a browser,
@@ -25,7 +25,7 @@ function sessionBundle(version: number, annotations: Stored[]) {
       id: 's1', assignment_id: 'as1', submission_id: 'sub1', teacher_id: teacher.id, status: 'in_progress',
       version, last_page: 1, computed_total: null, started_at: '2026-11-29T00:00:00Z', last_saved_at: null, submitted_at: null,
     },
-    file_url: 'http://files.e2e.test/script.pdf',
+    file_url: 'https://e2eproject.supabase.co/storage/v1/object/sign/answer-scripts/originals/e1/sub1.pdf?token=synthetic',
     file_url_expires_in: 300,
     register_number: 'SYN-2026-001',
     exam_id: 'e1',
@@ -49,7 +49,7 @@ function sessionBundle(version: number, annotations: Stored[]) {
 async function mockServer(page: Page) {
   const state = { version: 1, annotations: new Map<string, Stored>(), batches: [] as Array<{ upserts: Stored[]; deletes: string[] }> }
   await signIn(page, teacher)
-  await page.route('http://files.e2e.test/script.pdf', (r) =>
+  await page.route('https://e2eproject.supabase.co/storage/v1/object/sign/answer-scripts/originals/e1/sub1.pdf?token=synthetic', (r) =>
     r.fulfill({ body: syntheticPdf(2), contentType: 'application/pdf' }),
   )
   await page.route(`${API}/assignments/as1/session`, (r) =>
@@ -88,8 +88,11 @@ async function inkAt(page: Page, x: number, y: number): Promise<number> {
 }
 
 test('draws, stamps, zooms, undoes and reloads annotations in normalized coordinates', async ({ page }) => {
+  const csp = cspViolations(page)
   const server = await mockServer(page)
-  await page.goto('/teacher/scripts/as1')
+  const response = await page.goto('/teacher/scripts/as1')
+  // The app runs under the production Content-Security-Policy (vite preview serves it).
+  expect(response?.headers()['content-security-policy']).toContain("script-src 'self';")
   await expect(page.getByRole('heading', { name: 'Script SYN-2026-001' })).toBeVisible()
 
   const page1 = page.locator('[data-page="1"]')
@@ -144,4 +147,5 @@ test('draws, stamps, zooms, undoes and reloads annotations in normalized coordin
   await expect(page.locator('[data-page="1"] canvas.upper-canvas')).toBeVisible()
   await expect.poll(() => inkAt(page, 200, 170), { timeout: 15_000 }).toBeGreaterThan(0)
   expect(server.annotations.size).toBe(1)
+  expect(csp).toEqual([])
 })

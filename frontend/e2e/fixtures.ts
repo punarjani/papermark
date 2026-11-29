@@ -75,3 +75,17 @@ export async function signIn(page: Page, user: FakeUser): Promise<void> {
 export function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({ status, json: body })
 }
+
+/** Collect Content-Security-Policy violations reported by the browser. */
+export function cspViolations(page: Page): string[] {
+  const found: string[] = []
+  page.on('console', (m) => {
+    if (/Content Security Policy|Refused to/i.test(m.text())) found.push(m.text())
+  })
+  void page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.error(`Refused to load (CSP ${e.violatedDirective}): ${e.blockedURI}`)
+    })
+  })
+  return found
+}

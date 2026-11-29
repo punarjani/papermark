@@ -153,8 +153,17 @@ in the dashboard and never stored in git.
 | `SIGNED_DOWNLOAD_SECONDS` | `300` (default) | no | 3 |
 | `RUN_JOBS_IN_PROCESS` | `true` (`render.yaml`; see 4.1) | no | 7 |
 | `AI_PROVIDER` | `none` (`render.yaml`) | no | 8 |
-| `AI_BASE_URL`, `AI_API_KEY`, `AI_VISION_MODEL`, `AI_TEXT_MODEL` | not set | key: yes | 8 |
-| `TOKEN_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | not set | yes | 10 |
+| `AI_VISION_MODEL`, `AI_TEXT_MODEL` | `qwen2.5vl:7b` (defaults) | no | 8 |
+| `OLLAMA_BASE_URL` | local development only (`http://127.0.0.1:11434`) | no | 8 |
+| `INSTITUTION_AI_BASE_URL`, `INSTITUTION_AI_API_KEY` | institution GPU server (OpenAI-compatible, private network) | key: **yes** | 8 |
+| `HOSTED_AI_BASE_URL`, `HOSTED_AI_API_KEY` | not set; refused without a recorded institutional approval | key: **yes** | 8 |
+| `AI_OCR` | `paddle` (needs `uv sync --group ai`) or `none` | no | 8 |
+| `JOB_POLL_SECONDS` | `5` (default) | no | 7 |
+| `TOKEN_ENCRYPTION_KEY` | 32 random bytes, base64url (encrypts Google refresh tokens); rotating it requires reconnecting Google accounts | **yes** | 10 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | institutional OAuth client (Internal Workspace app) | secret: **yes** | 10 |
+| `GOOGLE_REDIRECT_URI` | `https://<api-host>/api/v1/integrations/google/oauth/callback` | no | 10 |
+| `GOOGLE_POST_CONNECT_URL` | `https://<frontend-host>/admin/integrations` | no | 10 |
+| `RATE_LIMIT_PER_MINUTE` | `120` (default; per session; never 0 in deployed environments) | no | 11 |
 
 Templates: `backend/.env.example`, `frontend/.env.example` (placeholders only).
 

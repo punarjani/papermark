@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     upload_max_file_mb: int = Field(default=40, ge=1, le=50)
     upload_max_pages: int = Field(default=200, ge=1, le=2000)
     signed_download_seconds: int = Field(default=300, ge=30, le=3600)
+    # Requests per minute per session (docs/06 §7); 0 disables (not for deployed environments).
+    rate_limit_per_minute: int = Field(default=120, ge=0, le=10_000)
 
     # Background jobs. On Render Free the runner lives inside the API process.
     run_jobs_in_process: bool = False

@@ -66,6 +66,7 @@ module = [
     "app.ai.pipeline.*",
     "tests.unit.test_ai_pipeline",
     "tests.integration.test_ai_api",
+    "tests.integration.test_full_workflow",
 ]
 disallow_untyped_calls = false
 

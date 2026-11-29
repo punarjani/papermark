@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    admin,
     ai,
     bundles,
     exams,
@@ -28,3 +29,4 @@ api_router.include_router(jobs.router)
 api_router.include_router(ai.router)
 api_router.include_router(reports.router)
 api_router.include_router(integrations.router)
+api_router.include_router(admin.router)
