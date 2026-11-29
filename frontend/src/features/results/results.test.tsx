@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { jobsApi, saveBlob } from '../../api/jobs'
 import { evaluationApi, resultsApi, type ResultDetail, type ResultListItem } from '../../api/results'
 import { ApiError } from '../../lib/api'
 import { makeAuth, makeMe, renderPage, renderRoutes } from '../../test/utils'
@@ -17,7 +18,11 @@ vi.mock('../../api/results', () => ({
     approveBulk: vi.fn(),
   },
 }))
-vi.mock('../exams/exam-context', () => ({ useExam: () => ({ id: 'e1', title: 'Synthetic exam' }) }))
+vi.mock('../../api/jobs', () => ({
+  jobsApi: { evaluatedPdfUrl: vi.fn(), regeneratePdf: vi.fn(), exportZip: vi.fn() },
+  saveBlob: vi.fn(),
+}))
+vi.mock('../exams/exam-context', () => ({ useExam: () => ({ id: 'e1', code: 'SYN1', title: 'Synthetic exam' }) }))
 
 const admin = makeAuth({ me: makeMe({ role: 'admin' }) })
 const totals = { sections: [], overall: '7.50', max: '10.00' }
@@ -189,5 +194,32 @@ describe('review panel', () => {
     expect(screen.getByLabelText('Final marks for 1')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Approve final marks' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Reopen result' })).toBeInTheDocument()
+  })
+})
+
+describe('evaluated PDFs', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('opens the signed evaluated PDF and queues a regeneration', async () => {
+    const user = userEvent.setup()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    vi.mocked(jobsApi.evaluatedPdfUrl).mockResolvedValue({ url: 'https://storage.test/e.pdf', expires_in: 300, version: 2 })
+    vi.mocked(jobsApi.regeneratePdf).mockResolvedValue({ status: 'queued' })
+    renderPage(<ReviewPanel result={detail()} />, { auth: admin })
+    await user.click(screen.getByRole('button', { name: 'Evaluated PDF' }))
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://storage.test/e.pdf', '_blank', 'noopener,noreferrer'))
+    await user.click(screen.getByRole('button', { name: 'Regenerate' }))
+    await waitFor(() => expect(jobsApi.regeneratePdf).toHaveBeenCalledWith('sub1'))
+  })
+
+  it('downloads the approved evaluated PDFs as a ZIP', async () => {
+    const user = userEvent.setup()
+    vi.mocked(resultsApi.list).mockResolvedValue({ items: [item({ status: 'approved' })], counts: { approved: 1 } })
+    const blob = new Blob(['PK'])
+    vi.mocked(jobsApi.exportZip).mockResolvedValue(blob)
+    renderRoutes([{ path: '*', element: <ResultsTab /> }], { auth: admin })
+    await user.click(await screen.findByRole('button', { name: 'Download approved PDFs (ZIP)' }))
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, 'SYN1-evaluated.zip'))
+    expect(jobsApi.exportZip).toHaveBeenCalledWith('e1', true)
   })
 })

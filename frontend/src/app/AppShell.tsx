@@ -1,4 +1,4 @@
-import { BookOpenCheck, FileCheck2, LayoutDashboard, LogOut, Menu, UserRound, Users, X } from 'lucide-react'
+import { BookOpenCheck, Cog, FileCheck2, LayoutDashboard, LogOut, Menu, UserRound, Users, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 
@@ -20,6 +20,7 @@ const NAV: Record<UserRole, NavItem[]> = {
     { to: '/admin', label: 'Dashboard', icon: <LayoutDashboard aria-hidden className={icon} />, end: true },
     { to: '/admin/exams', label: 'Exams', icon: <BookOpenCheck aria-hidden className={icon} /> },
     { to: '/admin/teachers', label: 'Teachers', icon: <Users aria-hidden className={icon} /> },
+    { to: '/admin/jobs', label: 'Background jobs', icon: <Cog aria-hidden className={icon} /> },
   ],
   teacher: [
     { to: '/teacher', label: 'Dashboard', icon: <LayoutDashboard aria-hidden className={icon} />, end: true },

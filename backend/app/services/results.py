@@ -54,6 +54,7 @@ from app.schemas.results import (
 from app.schemas.submissions import PageOut
 from app.schemas.workspace import AnnotationOut, HistoryOut, SessionOut
 from app.services.evaluation import db_message
+from app.services.jobs import enqueue_pdf
 from app.services.workspace import _paper, _totals_out
 from app.storage.client import ANSWER_SCRIPTS, Storage
 
@@ -476,6 +477,8 @@ async def _approve(
     await session.execute(
         update(Submission).where(Submission.id == sub.id).values(status=SubmissionStatus.approved)
     )
+    # Regenerate the evaluated PDF with the final marks.
+    await enqueue_pdf(session, sub.id, admin.id)
     await write_audit(
         session,
         ctx,

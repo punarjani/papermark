@@ -25,6 +25,7 @@ from app.db.session import Database
 from app.marks.engine import MarkValue, Totals, compute_totals, submission_problems
 from app.schemas.results import SubmitOut, SubmitProblemOut, ValidateOut
 from app.schemas.workspace import SessionOut
+from app.services.jobs import enqueue_pdf
 from app.services.workspace import (
     _exam_for,
     _lock,
@@ -128,6 +129,9 @@ async def submit_session(
             if "session not found" in msg:
                 raise not_found() from exc
             raise AppError(409, "INVALID_STATE", msg) from exc
+        # The evaluated PDF is generated in the background (same transaction: queued only if
+        # the submit commits).
+        await enqueue_pdf(session, es.submission_id, teacher.id)
         await write_audit(
             session,
             ctx,

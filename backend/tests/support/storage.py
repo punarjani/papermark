@@ -55,6 +55,12 @@ class FakeStorage:
             raise AppError(502, "UPSTREAM_ERROR", "destination exists")
         self.objects[(bucket, destination)] = self.objects.pop((bucket, source))
 
+    async def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
+        self.calls.append(("upload", bucket, path))
+        if (bucket, path) in self.objects:
+            raise AppError(502, "UPSTREAM_ERROR", "object exists")
+        self.objects[(bucket, path)] = data
+
     async def remove(self, bucket: str, paths: list[str]) -> None:
         for path in paths:
             self.calls.append(("remove", bucket, path))

@@ -161,7 +161,9 @@ session other than `:submit` by the assigned teacher.
 | GET | `/jobs/{id}` | A (T: own AI jobs) | Status/progress |
 | POST | `/jobs/{id}:retry` | A | Retry failed |
 | POST | `/jobs/{id}:cancel` | A | Cancel queued |
-| POST | `/submissions/{id}/evaluated-pdf:regenerate` | A | Re-run PDF generation |
+| POST | `/submissions/{id}/evaluated-pdf:regenerate` | A | Re-run PDF generation (202; deduplicated while queued) |
+| GET | `/submissions/{id}/evaluated-pdf-url` | A | Audited 5-minute signed URL of the latest evaluated PDF `{url, expires_in, version}` |
+| GET | `/exams/{id}/evaluated-pdfs.zip` | A | ZIP of the latest evaluated PDFs; `approved_only` (default true); 500 MB cap (ADR 0007 §7) |
 
 ## 10. Dashboards and reports
 

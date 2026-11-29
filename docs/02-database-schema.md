@@ -483,6 +483,8 @@ Durable queue for OCR, AI, PDF generation and imports (see architecture §7).
 
 Index: `(status, priority, run_after)`.
 
+Implemented in `0008` (ADR 0007): the dedupe index covers `queued` only; `result jsonb` and `started_at` added; users queue work only through `app.enqueue_job()` (per-role rules).
+
 ### 4.17 `app_settings` **(added)**
 Backs module 20 (application settings). Secrets are **never** stored here.
 

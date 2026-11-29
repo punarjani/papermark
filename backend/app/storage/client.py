@@ -50,6 +50,9 @@ class Storage(Protocol):
     async def download(self, bucket: str, path: str, max_bytes: int) -> bytes: ...
     async def move(self, bucket: str, source: str, destination: str) -> None: ...
     async def remove(self, bucket: str, paths: list[str]) -> None: ...
+    async def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
+        """Server-side upload of a NEW object (never overwrites)."""
+        ...
 
 
 def not_configured() -> AppError:
@@ -74,6 +77,9 @@ class UnconfiguredStorage:
         raise not_configured()
 
     async def remove(self, bucket: str, paths: list[str]) -> None:
+        raise not_configured()
+
+    async def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
         raise not_configured()
 
 
@@ -155,6 +161,19 @@ class SupabaseStorage:
                 return bytes(data)
         except httpx.HTTPError as exc:
             raise AppError(502, "UPSTREAM_ERROR", "File storage unreachable") from exc
+
+    async def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
+        try:
+            async with self._client() as client:
+                r = await client.post(
+                    f"{self._base}/object/{_object_path(bucket, path)}",
+                    content=data,
+                    headers={"x-upsert": "false", "content-type": content_type},
+                )
+        except httpx.HTTPError as exc:
+            raise AppError(502, "UPSTREAM_ERROR", "File storage unreachable") from exc
+        if r.status_code >= 300:
+            raise self._fail(r, "upload")
 
     async def move(self, bucket: str, source: str, destination: str) -> None:
         try:

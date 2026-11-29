@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -17,6 +18,7 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.security import JwksFetcher, TokenVerifier
 from app.db.session import Database, build_engine, build_sessionmaker
 from app.integrations.supabase_auth import AuthAdmin, build_auth_admin
+from app.jobs.runner import JobRunner
 from app.storage.client import Storage, build_storage
 
 
@@ -46,9 +48,18 @@ def create_app(
         app.state.db_engine = engine
         app.state.db_sessionmaker = build_sessionmaker(engine) if engine else None
         app.state.db = Database(app.state.db_sessionmaker) if engine else None
+        runner_task: asyncio.Task[None] | None = None
+        runner: JobRunner | None = None
+        if settings.run_jobs_in_process and app.state.db is not None:
+            # Render Free: the job runner lives in the API process (docs/01 §7).
+            runner = JobRunner(app.state.db, app.state.storage, settings)
+            runner_task = asyncio.create_task(runner.run_forever(settings.job_poll_seconds))
         try:
             yield
         finally:
+            if runner is not None and runner_task is not None:
+                runner.stop()
+                await asyncio.wait({runner_task}, timeout=10)
             if engine is not None:
                 await engine.dispose()
 
