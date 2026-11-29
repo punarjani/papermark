@@ -537,10 +537,11 @@ Alembic revisions (one per phase, reversible where safe):
 3. `0003_exams_questions_schemes` — exams, exam_sections, exam_questions, marking_schemes — **done (Phase 2)**; adds `exams.duration_minutes`, `exams.class_name` (ADR 0002).
 4. `0004_submissions_pages_storage` — includes bucket creation (no storage policies: signed URLs only) — **done (Phase 3)**; adds `submissions.upload_path` (ADR 0003).
 5. `0005_bundles_assignments` — **done (Phase 4)**; adds `bundle_submissions` and teacher read policies (ADR 0004).
-6. `0006_sessions_marks_annotations_history`.
-7. `0007_results_discrepancies`.
-8. `0008_jobs_ai_evaluations`.
-9. `0009_google_integrations`.
+6. `0006_sessions_marks_annotations_history` — **implemented (Phase 5)** (ADR 0005).
+7. `0007_results_discrepancies` — **implemented (Phase 6)** (ADR 0006).
+8. `0008_jobs_ai_evaluations` — **implemented (Phase 7)** (ADR 0007).
+9. `0009_ai_access` — **implemented (Phase 8)**: teacher read/decide on suggestions, AI-mark link trigger, teacher AI requests (ADR 0008).
+10. `0010_google_integrations` (was 9).
 
 CI fails if any `public` table lacks forced RLS (`python -m scripts.check_rls`).
 

@@ -65,6 +65,19 @@ class Settings(BaseSettings):
 
     # AI provider layer: "none" keeps the whole application fully usable without AI.
     ai_provider: Literal["none", "ollama", "institution", "hosted"] = "none"
+    ai_vision_model: str = "qwen2.5vl:7b"
+    ai_text_model: str = "qwen2.5vl:7b"
+    ai_timeout_seconds: float = Field(default=180.0, ge=5, le=1800)
+    ai_render_dpi: int = Field(default=150, ge=72, le=300)
+    ai_max_pages_per_question: int = Field(default=4, ge=1, le=20)
+    ai_ocr: Literal["paddle", "none"] = "paddle"
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    # Institution GPU server (vLLM or Ollama, OpenAI-compatible, private network + API key).
+    institution_ai_base_url: str | None = None
+    institution_ai_api_key: SecretStr | None = None
+    # Optional hosted adapter: refuses to run without a recorded institutional approval.
+    hosted_ai_base_url: str | None = None
+    hosted_ai_api_key: SecretStr | None = None
 
     @field_validator("cors_origins", mode="before")
     @classmethod

@@ -82,6 +82,8 @@ export interface SessionBundle {
   marks: MarksOut
   annotations: Annotation[]
   read_only: boolean
+  ai_enabled?: boolean
+  ai_can_request?: boolean
 }
 
 export interface AnnotationBatch {

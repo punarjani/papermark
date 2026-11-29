@@ -72,6 +72,10 @@ export const routes: RouteObject[] = [
                       })),
                   },
                   {
+                    path: 'ai',
+                    lazy: () => import('../features/ai/AISettingsPage').then((m) => ({ Component: m.AISettingsPage })),
+                  },
+                  {
                     path: 'jobs',
                     lazy: () => import('../features/jobs/JobsPage').then((m) => ({ Component: m.JobsPage })),
                   },

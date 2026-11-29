@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, CloudOff, LoaderCircle, TriangleAlert } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { workspaceApi, type Annotation, type SessionBundle } from '../../api/workspace'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/misc'
+import type { AIRegion } from '../../api/ai'
+import { AISuggestionsPanel } from './AISuggestionsPanel'
 import { SubmitPanel } from './SubmitPanel'
 import type { ApiError } from '../../lib/api'
-import { round5, sizeToNormalized, toNormalized } from './geometry'
+import { round5, sizeToNormalized, toDisplay, toNormalized } from './geometry'
 import { MarksPanel } from './MarksPanel'
 import type { LayerHandlers } from './fabric-layer'
 import { pageViewport } from './page-viewport'
@@ -43,7 +45,22 @@ export function WorkspacePage() {
       key={query.dataUpdatedAt}
       bundle={b}
       onReload={reload}
-      sidebarExtra={b.read_only ? undefined : (model) => <SubmitPanel sessionId={b.session.id} model={model} onSubmitted={reload} />}
+      sidebarExtra={(model, ui) => (
+        <>
+          {b.ai_enabled && (
+            <AISuggestionsPanel
+              submissionId={b.session.submission_id}
+              structure={b.structure}
+              step={b.marks_step}
+              canRequest={Boolean(b.ai_can_request)}
+              readOnly={b.read_only}
+              model={model}
+              onHighlight={ui.highlight}
+            />
+          )}
+          {!b.read_only && <SubmitPanel sessionId={b.session.id} model={model} onSubmitted={reload} />}
+        </>
+      )}
     />
   )
 }
@@ -52,7 +69,7 @@ export interface WorkspaceProps extends WorkspaceDeps {
   bundle: SessionBundle
   onReload(): void
   /** Extra panel content below the marks (Phase 6 submit, Phase 8 AI suggestions). */
-  sidebarExtra?: (model: WorkspaceModel) => ReactNode
+  sidebarExtra?: (model: WorkspaceModel, ui: { highlight(regions: AIRegion[]): void }) => ReactNode
   /** Replaces the marks panel (admin review shows result marks instead). */
   sidebar?: ReactNode
   backTo?: string
@@ -78,6 +95,7 @@ export function Workspace({ bundle, onReload, sidebarExtra, sidebar, backTo = '/
   const [page, setPage] = useState(Math.min(bundle.session.last_page, Math.max(1, bundle.pages.length)))
   const [visible, setVisible] = useState<Set<number>>(() => new Set([page]))
   const [textDraft, setTextDraft] = useState<{ page: number; x: number; y: number } | null>(null)
+  const [highlights, setHighlights] = useState<AIRegion[]>([])
   const scroller = useRef<HTMLDivElement>(null)
   const pageEls = useRef(new Map<number, HTMLDivElement>())
   const initialScrollDone = useRef(false)
@@ -191,6 +209,12 @@ export function Workspace({ bundle, onReload, sidebarExtra, sidebar, backTo = '/
     const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, w / widest))
     setZoom(Math.round(z * 100) / 100)
   }, [pages])
+
+  // Showing an AI region scrolls to its page (effect: the setter itself is render-safe).
+  const ui = useMemo(() => ({ highlight: setHighlights }), [])
+  useEffect(() => {
+    if (highlights[0]) pageEls.current.get(highlights[0].page)?.scrollIntoView?.({ block: 'start' })
+  }, [highlights])
 
   const zRef = useRef(nextZ(model.annotations.values()))
 
@@ -314,6 +338,11 @@ export function Workspace({ bundle, onReload, sidebarExtra, sidebar, backTo = '/
                   annotations={model.byPage.get(info.page_number) ?? EMPTY}
                   handlers={handlersFor(info.page_number, info)}
                 >
+                  {highlights
+                    .filter((h) => h.page === info.page_number)
+                    .map((h, i) => (
+                      <Highlight key={i} region={h} info={info} zoom={zoom} onClear={() => setHighlights([])} />
+                    ))}
                   {textDraft?.page === info.page_number && (
                     <TextDraft x={textDraft.x} y={textDraft.y} onDone={commitText} />
                   )}
@@ -334,7 +363,7 @@ export function Workspace({ bundle, onReload, sidebarExtra, sidebar, backTo = '/
               onChange={model.setMark}
             />}
           </div>
-          {sidebarExtra?.(model)}
+          {sidebarExtra?.(model, ui)}
         </aside>
       </div>
     </div>
@@ -342,6 +371,23 @@ export function Workspace({ bundle, onReload, sidebarExtra, sidebar, backTo = '/
 }
 
 const EMPTY: Annotation[] = []
+
+/** Region an AI suggestion was read from (display only, not an annotation). */
+function Highlight({ region, info, zoom, onClear }: { region: AIRegion; info: SessionBundle['pages'][number]; zoom: number; onClear(): void }) {
+  const v = pageViewport(info, zoom)
+  const [ax, ay] = toDisplay(region.bbox[0], region.bbox[1], v)
+  const [bx, by] = toDisplay(region.bbox[2], region.bbox[3], v)
+  return (
+    <button
+      type="button"
+      aria-label="Hide AI region"
+      onClick={onClear}
+      data-testid="ai-highlight"
+      className="absolute z-10 rounded border-2 border-dashed border-indigo-500 bg-indigo-400/10"
+      style={{ left: Math.min(ax, bx), top: Math.min(ay, by), width: Math.abs(bx - ax), height: Math.abs(by - ay) }}
+    />
+  )
+}
 
 function TextDraft({ x, y, onDone }: { x: number; y: number; onDone(text: string): void }) {
   return (

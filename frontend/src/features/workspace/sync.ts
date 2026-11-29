@@ -75,6 +75,18 @@ export class SyncEngine {
     return this.version
   }
 
+  /**
+   * Take over a version produced by another request of this tab (e.g. accepting an AI
+   * suggestion). Only when nothing is queued or in flight, so no edit is based on a stale
+   * version; returns false otherwise.
+   */
+  adoptVersion(version: number): boolean {
+    if (this.hasUnsaved() || this.flushing) return false
+    this.version = version
+    this.opts.onVersion?.(version)
+    return true
+  }
+
   hasUnsaved(): boolean {
     return this.inFlight !== null || this.upserts.size > 0 || this.deletes.size > 0 || this.marks.size > 0
   }

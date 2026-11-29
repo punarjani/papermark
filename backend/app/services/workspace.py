@@ -51,6 +51,7 @@ from app.schemas.submissions import PageOut
 from app.schemas.workspace import (
     AnnotationOut,
     BatchResult,
+    MarkIn,
     MarkOut,
     MarksBatch,
     MarksOut,
@@ -299,6 +300,9 @@ async def open_session(
         writable = es.status is not SessionStatus.submitted
 
     structure = await get_structure(db, teacher, exam.id)
+    from app.jobs.ai_evaluate import current_providers
+
+    ai_on = exam.ai_enabled and current_providers(settings).available
     return SessionBundle(
         session=SessionOut.model_validate(es),
         file_url=file_url,
@@ -312,6 +316,8 @@ async def open_session(
         marks=marks,
         annotations=[AnnotationOut.model_validate(a) for a in annotations],
         read_only=not writable,
+        ai_enabled=ai_on,
+        ai_can_request=ai_on and exam.teacher_can_trigger_ai and writable,
     )
 
 
@@ -488,6 +494,125 @@ def _validate_marks(
         raise AppError(422, "VALIDATION_ERROR", str(problems[0]["message"]), problems)
 
 
+async def apply_marks(
+    session: AsyncSession,
+    actor: CurrentUser,
+    es: EvaluationSession,
+    exam: Exam,
+    marks: list[MarkIn],
+    batch_id: uuid.UUID,
+    ctx: AuditContext,
+    *,
+    source: MarkSource = MarkSource.manual,
+    ai_evaluation_id: uuid.UUID | None = None,
+    audit_action: str = "marks.update",
+) -> MarksOut:
+    """Validate and write marks in a locked, writable session; history, totals, version, audit.
+
+    Shared by manual saving and by accepting/modifying an AI suggestion (which writes the mark
+    as the teacher, with the AI source and a link to the suggestion).
+    """
+    defs, leaves = await _paper(session, exam.id)
+    _validate_marks(MarksBatch(batch_id=batch_id, marks=marks), leaves, exam.marks_step)
+
+    existing = {
+        m.exam_question_id: m
+        for m in await session.scalars(
+            select(QuestionMark)
+            .where(QuestionMark.session_id == es.id)
+            .execution_options(populate_existing=True)
+        )
+    }
+    changes: list[dict[str, Any]] = []
+    for m in marks:
+        before = existing.get(m.exam_question_id)
+        comment = (m.comment or "").strip() or None
+        if (
+            source is MarkSource.manual
+            and before is not None
+            and (before.awarded_marks, before.not_attempted, before.comment)
+            == (m.awarded_marks, m.not_attempted, comment)
+        ):
+            continue
+        values = {
+            "awarded_marks": m.awarded_marks,
+            "not_attempted": m.not_attempted,
+            "comment": comment,
+            "source": source,
+            "ai_evaluation_id": ai_evaluation_id,
+            "updated_by": actor.id,
+        }
+        upsert = (
+            pg_insert(QuestionMark)
+            .values(session_id=es.id, exam_question_id=m.exam_question_id, **values)
+            .on_conflict_do_update(constraint="question_marks_session_question_key", set_=values)
+            .returning(QuestionMark.id)
+        )
+        mark_id = await session.scalar(upsert)
+        old_awarded = before.awarded_marks if before else None
+        old_na = before.not_attempted if before else None
+        if (old_awarded, old_na) != (m.awarded_marks, m.not_attempted) or source is not (
+            MarkSource.manual
+        ):
+            session.add(
+                QuestionMarkHistory(
+                    question_mark_id=mark_id,
+                    session_id=es.id,
+                    exam_question_id=m.exam_question_id,
+                    old_awarded=old_awarded,
+                    new_awarded=m.awarded_marks,
+                    old_not_attempted=old_na,
+                    new_not_attempted=m.not_attempted,
+                    source=source,
+                    changed_by=actor.id,
+                )
+            )
+        changes.append(
+            {
+                "q": leaves[m.exam_question_id].number,
+                "old": str(old_awarded) if old_awarded is not None else None,
+                "new": str(m.awarded_marks) if m.awarded_marks is not None else None,
+                "not_attempted": m.not_attempted,
+            }
+        )
+    await session.flush()
+
+    rows = list(
+        await session.scalars(
+            select(QuestionMark)
+            .where(QuestionMark.session_id == es.id)
+            .execution_options(populate_existing=True)
+        )
+    )
+    totals = compute_totals(
+        defs,
+        {r.exam_question_id: MarkValue(r.awarded_marks, r.not_attempted) for r in rows},
+        exam.total_max_marks,
+    )
+    await _bump(
+        session,
+        es,
+        batch_id,
+        computed_total=totals.overall,
+        section_totals={str(s.section_id): str(s.total) for s in totals.sections},
+    )
+    if changes:
+        after: dict[str, Any] = {"changes": changes, "total": str(totals.overall)}
+        if ai_evaluation_id:
+            after["ai_evaluation_id"] = str(ai_evaluation_id)
+        await write_audit(
+            session,
+            ctx,
+            action=audit_action,
+            entity_type="evaluation_session",
+            entity_id=es.id,
+            exam_id=exam.id,
+            after=after,
+        )
+    await session.refresh(es)
+    return await _marks_out(session, es, exam)
+
+
 async def save_marks(
     db: Database,
     teacher: CurrentUser,
@@ -503,101 +628,7 @@ async def save_marks(
         exam, _ = await _exam_for(session, es)
         if not _check_version(es, if_match, batch.batch_id):
             return await _marks_out(session, es, exam)
-        defs, leaves = await _paper(session, exam.id)
-        _validate_marks(batch, leaves, exam.marks_step)
-
-        existing = {
-            m.exam_question_id: m
-            for m in await session.scalars(
-                select(QuestionMark)
-                .where(QuestionMark.session_id == es.id)
-                .execution_options(populate_existing=True)
-            )
-        }
-        changes: list[dict[str, Any]] = []
-        for m in batch.marks:
-            before = existing.get(m.exam_question_id)
-            comment = (m.comment or "").strip() or None
-            if before is not None and (
-                before.awarded_marks,
-                before.not_attempted,
-                before.comment,
-            ) == (m.awarded_marks, m.not_attempted, comment):
-                continue
-            values = {
-                "awarded_marks": m.awarded_marks,
-                "not_attempted": m.not_attempted,
-                "comment": comment,
-                "source": MarkSource.manual,
-                "ai_evaluation_id": None,
-                "updated_by": teacher.id,
-            }
-            upsert = (
-                pg_insert(QuestionMark)
-                .values(session_id=es.id, exam_question_id=m.exam_question_id, **values)
-                .on_conflict_do_update(
-                    constraint="question_marks_session_question_key", set_=values
-                )
-                .returning(QuestionMark.id)
-            )
-            mark_id = await session.scalar(upsert)
-            old_awarded = before.awarded_marks if before else None
-            old_na = before.not_attempted if before else None
-            if (old_awarded, old_na) != (m.awarded_marks, m.not_attempted):
-                session.add(
-                    QuestionMarkHistory(
-                        question_mark_id=mark_id,
-                        session_id=es.id,
-                        exam_question_id=m.exam_question_id,
-                        old_awarded=old_awarded,
-                        new_awarded=m.awarded_marks,
-                        old_not_attempted=old_na,
-                        new_not_attempted=m.not_attempted,
-                        source=MarkSource.manual,
-                        changed_by=teacher.id,
-                    )
-                )
-            changes.append(
-                {
-                    "q": leaves[m.exam_question_id].number,
-                    "old": str(old_awarded) if old_awarded is not None else None,
-                    "new": str(m.awarded_marks) if m.awarded_marks is not None else None,
-                    "not_attempted": m.not_attempted,
-                }
-            )
-        await session.flush()
-
-        rows = list(
-            await session.scalars(
-                select(QuestionMark)
-                .where(QuestionMark.session_id == es.id)
-                .execution_options(populate_existing=True)
-            )
-        )
-        totals = compute_totals(
-            defs,
-            {r.exam_question_id: MarkValue(r.awarded_marks, r.not_attempted) for r in rows},
-            exam.total_max_marks,
-        )
-        await _bump(
-            session,
-            es,
-            batch.batch_id,
-            computed_total=totals.overall,
-            section_totals={str(s.section_id): str(s.total) for s in totals.sections},
-        )
-        if changes:
-            await write_audit(
-                session,
-                ctx,
-                action="marks.update",
-                entity_type="evaluation_session",
-                entity_id=es.id,
-                exam_id=exam.id,
-                after={"changes": changes, "total": str(totals.overall)},
-            )
-        await session.refresh(es)
-        return await _marks_out(session, es, exam)
+        return await apply_marks(session, teacher, es, exam, batch.marks, batch.batch_id, ctx)
 
 
 async def history(
