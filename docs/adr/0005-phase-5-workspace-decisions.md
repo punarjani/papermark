@@ -2,6 +2,12 @@
 
 Date: 2026-11-29 · Status: proposed (part of the Phase 5 pull request) · Phase: 5
 
+## 0. Fabric captures input; the normalized model is the source of truth
+
+Fabric.js draws and captures gestures. Each finished gesture becomes an annotation in normalized
+coordinates (undoable command, queued for sync), and the page layer is redrawn from the model.
+Fabric object state is never saved, so zoom, rotation and reloads always use the stored geometry.
+
 ## 1. Migration `0006` contains sessions, marks, history and annotations
 
 docs/02's migration plan names `0006_sessions_marks_annotations_history`; docs/05 mentions

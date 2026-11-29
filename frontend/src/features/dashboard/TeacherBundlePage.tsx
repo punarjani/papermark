@@ -10,6 +10,7 @@ import type { ApiError } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 
 const TONE = { assigned: 'neutral', in_progress: 'warning', submitted: 'success', revoked: 'danger' } as const
+const ACTION = { assigned: 'Evaluate', in_progress: 'Continue', submitted: 'View', revoked: '' }
 const LABEL = { assigned: 'Not started', in_progress: 'In progress', submitted: 'Submitted', revoked: 'Withdrawn' }
 
 /** A teacher's bundle: the scripts to evaluate, identified by register number only. */
@@ -40,6 +41,7 @@ export function TeacherBundlePage() {
               <th scope="col" className="px-4 py-3 font-medium">Register number</th>
               <th scope="col" className="px-4 py-3 text-right font-medium">Pages</th>
               <th scope="col" className="px-4 py-3 font-medium">Status</th>
+              <th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">Action</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -49,6 +51,17 @@ export function TeacherBundlePage() {
                 <td className="px-4 py-3 text-right tabular-nums">{s.page_count ?? '—'}</td>
                 <td className="px-4 py-3">
                   {s.assignment_status && <Badge tone={TONE[s.assignment_status]}>{LABEL[s.assignment_status]}</Badge>}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  {s.assignment_id && s.assignment_status !== 'revoked' && (
+                    <Link
+                      to={`/teacher/scripts/${s.assignment_id}`}
+                      className="font-medium text-indigo-700 hover:text-indigo-900"
+                      aria-label={`${ACTION[s.assignment_status ?? 'assigned']} script ${s.register_number}`}
+                    >
+                      {ACTION[s.assignment_status ?? 'assigned']}
+                    </Link>
+                  )}
                 </td>
               </tr>
             ))}
