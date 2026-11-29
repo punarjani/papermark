@@ -15,6 +15,7 @@ import httpx
 @dataclass
 class FakeGoogle:
     email: str = "synthetic.admin@example.test"
+    access_token: str = "ya29.synthetic"  # noqa: S105 - fake token for tests
     refresh_token: str = "1//synthetic-refresh"  # noqa: S105 - fake token for tests
     granted: list[str] = field(default_factory=list)  # empty = all requested
     files: dict[str, tuple[str, str, bytes]] = field(
@@ -47,7 +48,7 @@ class FakeGoogle:
                 return httpx.Response(
                     200,
                     json={
-                        "access_token": "ya29.synthetic",
+                        "access_token": self.access_token,
                         "refresh_token": self.refresh_token,
                         "scope": " ".join(self.granted) or self.last_scope,
                         "token_type": "Bearer",
@@ -58,11 +59,11 @@ class FakeGoogle:
             if self.fail_refresh == "503":
                 return httpx.Response(503)
             assert form["refresh_token"] == [self.refresh_token]
-            return httpx.Response(200, json={"access_token": "ya29.synthetic", "expires_in": 3599})
+            return httpx.Response(200, json={"access_token": self.access_token, "expires_in": 3599})
         if url.host == "oauth2.googleapis.com" and path == "/revoke":
             self.revoked.append(parse_qs(request.content.decode())["token"][0])
             return httpx.Response(200, json={})
-        if auth != "Bearer ya29.synthetic":
+        if auth != f"Bearer {self.access_token}":
             return httpx.Response(401, json={"error": "unauthenticated"})
         if path == "/v1/userinfo":
             return httpx.Response(200, json={"email": self.email, "email_verified": True})
