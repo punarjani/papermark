@@ -28,7 +28,7 @@ export default defineConfig({
     env: {
       VITE_API_BASE_URL: 'http://api.e2e.test/api/v1',
       VITE_SUPABASE_URL: 'https://e2eproject.supabase.co',
-      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e_placeholder',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'playwright-placeholder-publishable-key',
     },
   },
 })
