@@ -64,10 +64,11 @@ Login, logout, refresh and password reset are handled by Supabase Auth from the 
 | GET | `/exams/{id}` | A/T | Detail (teacher: only if assigned) |
 | PATCH | `/exams/{id}` | A | Update (structure fields locked after evaluation starts) |
 | POST | `/exams/{id}:publish` | A | Validate structure (totals consistent) → `published` |
+| POST | `/exams/{id}:unpublish` | A | `published` → `draft` before evaluation starts (ADR 0002 §3) |
 | POST | `/exams/{id}:start-evaluation` | A | → `evaluating` |
 | POST | `/exams/{id}:complete` | A | Requires all sessions submitted → `completed` |
 | POST | `/exams/{id}:archive` | A | → `archived` (read-only) |
-| GET | `/exams/{id}/structure` | A/T | Sections → questions → sub-questions tree |
+| GET | `/exams/{id}/structure` | A/T | Sections → questions → sub-questions tree, totals and publish-readiness `problems` |
 | PUT | `/exams/{id}/structure` | A | Replace whole tree atomically (draft only); validated sums |
 | GET | `/exams/{id}/questions/{qid}/marking-schemes` | A | All versions |
 | POST | `/exams/{id}/questions/{qid}/marking-schemes` | A | New version (becomes active) |

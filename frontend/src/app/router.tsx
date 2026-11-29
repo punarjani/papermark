@@ -71,6 +71,41 @@ export const routes: RouteObject[] = [
                         Component: m.TeachersPage,
                       })),
                   },
+                  {
+                    path: 'exams',
+                    lazy: () =>
+                      import('../features/exams/ExamsPage').then((m) => ({ Component: m.ExamsPage })),
+                  },
+                  {
+                    path: 'exams/:examId',
+                    lazy: () =>
+                      import('../features/exams/ExamLayout').then((m) => ({
+                        Component: m.ExamLayout,
+                      })),
+                    children: [
+                      {
+                        index: true,
+                        lazy: () =>
+                          import('../features/exams/ExamDetailsTab').then((m) => ({
+                            Component: m.ExamDetailsTab,
+                          })),
+                      },
+                      {
+                        path: 'structure',
+                        lazy: () =>
+                          import('../features/exams/StructureTab').then((m) => ({
+                            Component: m.StructureTab,
+                          })),
+                      },
+                      {
+                        path: 'schemes',
+                        lazy: () =>
+                          import('../features/exams/SchemesTab').then((m) => ({
+                            Component: m.SchemesTab,
+                          })),
+                      },
+                    ],
+                  },
                 ],
               },
               {
