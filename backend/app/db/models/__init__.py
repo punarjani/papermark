@@ -25,6 +25,13 @@ from app.db.models.exam import (
     MarkingScheme,
     ValuationMode,
 )
+from app.db.models.integration import (
+    ExamExternalSource,
+    GoogleIntegration,
+    GoogleOAuthState,
+    IntegrationProvider,
+    IntegrationStatus,
+)
 from app.db.models.job import AIDecision, AIEvaluation, AIStatus, Job, JobStatus
 from app.db.models.profile import Profile, UserRole
 from app.db.models.result import (
@@ -56,9 +63,14 @@ __all__ = [
     "ChoiceRule",
     "EvaluationSession",
     "Exam",
+    "ExamExternalSource",
     "ExamQuestion",
     "ExamSection",
     "ExamStatus",
+    "GoogleIntegration",
+    "GoogleOAuthState",
+    "IntegrationProvider",
+    "IntegrationStatus",
     "Job",
     "JobStatus",
     "MarkSource",

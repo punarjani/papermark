@@ -14,7 +14,7 @@ from typing import Any
 from app.ai.errors import AIUnavailable
 from app.config import Settings, get_settings
 from app.db.session import Database, build_engine, build_sessionmaker
-from app.jobs import ai_evaluate, evaluated_pdf, queue
+from app.jobs import ai_evaluate, evaluated_pdf, google_import, queue
 from app.storage.client import Storage, build_storage
 
 logger = logging.getLogger("papermark.jobs")
@@ -24,6 +24,7 @@ Handler = Callable[[Database, Storage, Settings, dict[str, Any]], Awaitable[dict
 HANDLERS: dict[str, Handler] = {
     evaluated_pdf.JOB_TYPE: evaluated_pdf.generate,
     ai_evaluate.JOB_TYPE: ai_evaluate.run,
+    google_import.JOB_TYPE: google_import.run,
 }
 
 

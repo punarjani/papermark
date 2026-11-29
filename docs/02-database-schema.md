@@ -541,7 +541,7 @@ Alembic revisions (one per phase, reversible where safe):
 7. `0007_results_discrepancies` — **implemented (Phase 6)** (ADR 0006).
 8. `0008_jobs_ai_evaluations` — **implemented (Phase 7)** (ADR 0007).
 9. `0009_ai_access` — **implemented (Phase 8)**: teacher read/decide on suggestions, AI-mark link trigger, teacher AI requests (ADR 0008).
-10. `0010_google_integrations` (was 9).
+10. `0010_google_integrations` — **implemented (Phase 10)**: plus `google_oauth_states`; token encryption is AES-256-GCM (ADR 0009).
 
 CI fails if any `public` table lacks forced RLS (`python -m scripts.check_rls`).
 

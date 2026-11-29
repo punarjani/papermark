@@ -15,6 +15,7 @@ dependencies = [
     "pyjwt[crypto]>=2.10",
     "pymupdf>=1.25",
     "openpyxl>=3.1",
+    "cryptography>=44",
 ]
 
 [dependency-groups]

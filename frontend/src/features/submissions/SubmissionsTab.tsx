@@ -28,6 +28,8 @@ const STATUS: Record<SubmissionStatus, { label: string; tone: 'neutral' | 'succe
   under_review: { label: 'Under review', tone: 'warning' },
   approved: { label: 'Approved', tone: 'success' },
 }
+import { GoogleImportPanel } from '../integrations/GoogleImportPanel'
+
 const UPLOADABLE = ['draft', 'published', 'evaluating']
 
 function EditDialog({ submission, onClose, onSaved }: { submission: Submission; onClose: () => void; onSaved: () => void }) {
@@ -295,6 +297,7 @@ export function SubmissionsTab() {
         The submission for <strong>{deleting?.register_number}</strong> is removed from this exam. A
         validated original stays in private storage under the retention policy.
       </ConfirmDialog>
+      <GoogleImportPanel examId={exam.id} canUpload={canUpload} />
     </div>
   )
 }
