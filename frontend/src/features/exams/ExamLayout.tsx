@@ -148,6 +148,9 @@ export function ExamLayout() {
         <NavLink to="results" className={tab}>
           Results
         </NavLink>
+        <NavLink to="reports" className={tab}>
+          Reports
+        </NavLink>
       </nav>
       <Outlet context={{ exam } satisfies ExamContext} />
 

@@ -173,7 +173,8 @@ session other than `:submit` by the assigned teacher.
 | GET | `/dashboard/admin` | A | Counts: exams by status, scripts by status, teacher progress, queue health |
 | GET | `/dashboard/teacher` | T | Own pending/in-progress/submitted counts, due dates |
 | GET | `/exams/{id}/progress` | A | Per-teacher and per-bundle progress |
-| GET | `/exams/{id}/reports/marks` | A | Per-student totals, section totals; `format=json|csv|xlsx` |
+| GET | `/exams/{id}/reports/marks` | A | Per-student totals, section totals; `format=json|csv|xlsx`, `approved_only`; audited |
+| GET | `/exams/{id}/reports/summary` | A | Mean, median, range, pass rate, 10-band distribution, section means; `approved_only` |
 | GET | `/exams/{id}/reports/question-analysis` | A | Mean/median/distribution per question |
 | GET | `/exams/{id}/reports/ai-agreement` | A | AI vs final marks: accept/modify/reject rates, mean absolute difference |
 | GET | `/exams/{id}/reports/teacher-summary` | A | Throughput, average time per script |

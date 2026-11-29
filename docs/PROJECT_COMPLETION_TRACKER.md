@@ -1,6 +1,6 @@
 # PaperMark — Project Completion Tracker
 
-Last updated: 2026-11-29 · Branch: `feature/phase-8-ai`
+Last updated: 2026-11-29 · Branch: `feature/phase-9-reports`
 
 Completion is counted only from **verified** deliverables (tests passing, behaviour
 demonstrated). Files that exist but are not verified do not count.
@@ -10,8 +10,8 @@ demonstrated). Files that exist but are not verified do not count.
 | Measure | Value |
 |---|---|
 | Phases verified complete (deployed and demonstrated) | 1 of 12 (Phase 0) |
-| Phases implemented and verified locally (awaiting merge/deploy approval) | 8 (Phases 1–8; Phase 8 with deterministic providers only) |
-| Approximate overall completion | **~70 %** (Phase 0 complete; Phases 1–8 implemented and tested locally, live demonstration pending, no real AI model run yet; 12 phases weighted equally) |
+| Phases implemented and verified locally (awaiting merge/deploy approval) | 9 (Phases 1–9; Phase 8 with deterministic providers only) |
+| Approximate overall completion | **~78 %** (Phase 0 complete; Phases 1–9 implemented and tested locally, live demonstration pending, no real AI model run yet; 12 phases weighted equally) |
 
 Phase order is the approved plan in [docs/05-development-plan.md](05-development-plan.md).
 The master brief's functional areas are mapped onto these phases; no phase was renamed,
@@ -63,7 +63,8 @@ merged or reordered.
 | 6 | **Implemented and tested locally** (300 backend incl. Hypothesis properties + 142 frontend tests) | `feature/phase-6-evaluation` (stacked on Phase 5; PR to be opened) |
 | 7 | **Implemented and tested locally** (311 backend + 145 frontend tests; pixel-sampled renderer) | `feature/phase-7-evaluated-pdf` (stacked on Phase 6; PR to be opened) |
 | 8 | **Implemented and tested locally with deterministic providers** (345 backend + 150 frontend tests); real-model agreement not measured (no Ollama / institution server) | `feature/phase-8-ai` (stacked on Phase 7; PR to be opened) |
-| 9–11 | Not started | — |
+| 9 | **Implemented and tested locally** (351 backend + 152 frontend tests, 2 Playwright) | `feature/phase-9-reports` (stacked on Phase 8; PR to be opened) |
+| 10–11 | Not started | — |
 
 ## Test results (latest verified)
 
@@ -92,6 +93,8 @@ merged or reordered.
 | Backend (Phase 8) | 345 passed; ruff, format, mypy --strict clean | local embedded PostgreSQL, 2026-11-29 |
 | Frontend (Phase 8) | 150 passed; tsc, oxlint clean; build OK; bundle scan clean; Playwright 1 passed | local, 2026-11-29 |
 | AI agreement (real model) | **Not run** — needs Ollama or the institution server | — |
+| Backend (Phase 9) | 351 passed; ruff, format, mypy --strict clean | local embedded PostgreSQL, 2026-11-29 |
+| Frontend (Phase 9) | 152 passed; tsc, oxlint clean; build OK; Playwright 2 passed | local, 2026-11-29 |
 
 ## Known defects
 
