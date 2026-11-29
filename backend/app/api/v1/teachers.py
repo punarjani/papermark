@@ -15,7 +15,9 @@ from app.schemas.users import (
     ProfileOut,
     TeacherActionOut,
     TeacherCreate,
+    TeacherDetailOut,
     TeacherUpdate,
+    WorkloadOut,
 )
 from app.services import teachers as svc
 
@@ -101,9 +103,22 @@ async def import_teachers(
     )
 
 
-@router.get("/{teacher_id}", response_model=ProfileOut)
-async def get_teacher(teacher_id: uuid.UUID, admin: AdminUser, db: DatabaseDep) -> ProfileOut:
-    return ProfileOut.model_validate(await svc.get_teacher(db, admin, teacher_id))
+@router.get("/{teacher_id}", response_model=TeacherDetailOut)
+async def get_teacher(teacher_id: uuid.UUID, admin: AdminUser, db: DatabaseDep) -> TeacherDetailOut:
+    """Profile plus workload (live assignments by status)."""
+    from app.services.bundles import teacher_workload
+
+    profile = ProfileOut.model_validate(await svc.get_teacher(db, admin, teacher_id))
+    w = await teacher_workload(db, admin, teacher_id)
+    return TeacherDetailOut(
+        **profile.model_dump(),
+        workload=WorkloadOut(
+            bundles=w.bundles,
+            assigned=w.progress.assigned,
+            in_progress=w.progress.in_progress,
+            submitted=w.progress.submitted,
+        ),
+    )
 
 
 @router.patch("/{teacher_id}", response_model=ProfileOut)

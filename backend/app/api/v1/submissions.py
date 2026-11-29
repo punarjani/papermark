@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.audit import AuditContext
 from app.config import Settings
-from app.core.deps import AdminUser, DatabaseDep
+from app.core.deps import AdminUser, CurrentUserDep, DatabaseDep
 from app.db.models import SubmissionStatus
 from app.schemas.common import PageParams
 from app.schemas.submissions import (
@@ -89,23 +89,25 @@ async def list_submissions(
 
 @router.get("/submissions/{submission_id}", response_model=SubmissionDetail)
 async def get_submission(
-    submission_id: uuid.UUID, admin: AdminUser, db: DatabaseDep
+    submission_id: uuid.UUID, user: CurrentUserDep, db: DatabaseDep
 ) -> SubmissionDetail:
-    return await svc.get_submission(db, admin, submission_id)
+    """Teachers: only scripts assigned to them, without the student's name."""
+    return await svc.get_submission(db, user, submission_id)
 
 
 @router.get("/submissions/{submission_id}/file-url", response_model=FileUrl)
 async def get_file_url(
     submission_id: uuid.UUID,
     request: Request,
-    admin: AdminUser,
+    user: CurrentUserDep,
     db: DatabaseDep,
     storage: StorageDep,
     settings: SettingsDep,
 ) -> FileUrl:
-    """Short-lived signed URL for the original PDF. Every issuance is audited."""
+    """Short-lived signed URL for the original PDF. Every issuance is audited.
+    Teachers: only scripts assigned to them."""
     url = await svc.file_url(
-        db, storage, settings, admin, submission_id, AuditContext.from_request(request)
+        db, storage, settings, user, submission_id, AuditContext.from_request(request)
     )
     return FileUrl(url=url, expires_in=settings.signed_download_seconds)
 

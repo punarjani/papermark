@@ -412,8 +412,11 @@ async def get_submission(
                 .order_by(SubmissionPage.page_number)
             )
         )
-        dupes = await _duplicates(session, [sub])
-        base = _out(sub, dupes)
+        base = _out(sub, await _duplicates(session, [sub]) if user.is_admin else {})
+        if not user.is_admin:
+            # Teachers evaluate by register number; identifying details stay with admins.
+            base.student_name = None
+            base.uploaded_by = None
         return SubmissionDetail(
             **base.model_dump(), pages=[PageOut.model_validate(p) for p in pages]
         )
