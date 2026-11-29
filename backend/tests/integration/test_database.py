@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from tests.conftest import TEST_DATABASE_URL, ClientFactory, make_settings, requires_db
 
@@ -44,10 +44,12 @@ async def test_ready_ok_with_database(client_factory: ClientFactory) -> None:
     assert r.json() == {"status": "ready", "checks": {"database": "ok"}}
 
 
-async def test_migrations_upgrade_downgrade_roundtrip() -> None:
+async def test_migrations_upgrade_downgrade_roundtrip(db_engine: AsyncEngine) -> None:
     _alembic("upgrade", "head")
     _alembic("downgrade", "base")
     _alembic("upgrade", "head")
+    # Types were dropped and recreated: pooled connections hold stale type OIDs.
+    await db_engine.dispose()
 
     settings = make_settings(database_url=TEST_DATABASE_URL)
     assert settings.database_url is not None
@@ -62,18 +64,18 @@ async def test_migrations_upgrade_downgrade_roundtrip() -> None:
         ).scalar()
     await engine.dispose()
 
-    assert version == "0001"
+    assert version == "0002"
     assert in_public is None, "alembic_version must not live in the API-exposed schema"
     assert enum_labels == "{first,second,moderation}"
 
 
-async def test_check_rls_passes_on_migrated_schema() -> None:
+async def test_check_rls_passes_on_migrated_schema(db_engine: AsyncEngine) -> None:
     _alembic("upgrade", "head")
     result = _run_module("scripts.check_rls")
     assert result.returncode == 0, result.stderr
 
 
-async def test_check_rls_detects_unprotected_table() -> None:
+async def test_check_rls_detects_unprotected_table(db_engine: AsyncEngine) -> None:
     _alembic("upgrade", "head")
     settings = make_settings(database_url=TEST_DATABASE_URL)
     assert settings.database_url is not None

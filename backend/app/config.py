@@ -39,11 +39,20 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API. Comma-separated in the environment.
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
-    # Supabase (required from Phase 1 onwards; declared now so templates are complete).
+    # Supabase. URL, issuer and JWKS URL are required in deployed environments (Phase 1+).
     supabase_url: str | None = None
+    # Server-only key for the Auth Admin API (invites, bans). Optional: without it the API
+    # runs, and teacher invitation endpoints answer 503 NOT_CONFIGURED.
     supabase_secret_key: SecretStr | None = None
     supabase_jwt_issuer: str | None = None
     supabase_jwks_url: str | None = None
+    # Legacy HS256 shared secret. Only for projects that still sign with it; asymmetric
+    # JWKS keys are preferred and used when present.
+    supabase_jwt_secret: SecretStr | None = None
+    jwt_audience: str = "authenticated"
+    jwks_cache_seconds: int = Field(default=600, ge=30, le=86400)
+    # Where invite / password-reset emails send users (frontend route that sets a password).
+    auth_redirect_url: str | None = None
 
     # Background jobs. On Render Free the runner lives inside the API process.
     run_jobs_in_process: bool = False
@@ -83,6 +92,14 @@ class Settings(BaseSettings):
                 problems.append("CORS_ORIGINS must list the frontend origin(s)")
             if any(o == "*" or not o.startswith("https://") for o in self.cors_origins):
                 problems.append("CORS_ORIGINS must be explicit https:// origins (no '*')")
+            for name in ("supabase_url", "supabase_jwt_issuer", "supabase_jwks_url"):
+                value = getattr(self, name)
+                if not value:
+                    problems.append(f"{name.upper()} is required")
+                elif not value.startswith("https://"):
+                    problems.append(f"{name.upper()} must be an https:// URL")
+            if self.auth_redirect_url and not self.auth_redirect_url.startswith("https://"):
+                problems.append("AUTH_REDIRECT_URL must be an https:// URL")
             if problems:
                 raise ValueError("Invalid deployed configuration: " + "; ".join(problems))
         return self
@@ -90,6 +107,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def auth_admin_configured(self) -> bool:
+        return bool(self.supabase_url and self.supabase_secret_key)
 
 
 @lru_cache

@@ -14,10 +14,27 @@ from app.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
-from app.db.session import build_engine, build_sessionmaker
+from app.core.security import JwksFetcher, TokenVerifier
+from app.db.session import Database, build_engine, build_sessionmaker
+from app.integrations.supabase_auth import AuthAdmin, build_auth_admin
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def _invite_redirect_url(settings: Settings) -> str | None:
+    """Where invite and reset emails send users: the frontend's set-password page."""
+    if settings.auth_redirect_url:
+        return settings.auth_redirect_url
+    if settings.cors_origins:
+        return settings.cors_origins[0] + "/auth/set-password"
+    return None
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    jwks_fetcher: JwksFetcher | None = None,
+    auth_admin: AuthAdmin | None = None,
+) -> FastAPI:
+    """`jwks_fetcher` and `auth_admin` are injection points for tests."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -26,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = build_engine(settings)
         app.state.db_engine = engine
         app.state.db_sessionmaker = build_sessionmaker(engine) if engine else None
+        app.state.db = Database(app.state.db_sessionmaker) if engine else None
         try:
             yield
         finally:
@@ -42,6 +60,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{settings.api_prefix}/openapi.json" if docs else None,
     )
     app.state.settings = settings
+    app.state.token_verifier = TokenVerifier(settings, jwks_fetcher)
+    app.state.auth_admin = auth_admin or build_auth_admin(settings)
+    app.state.invite_redirect_url = _invite_redirect_url(settings)
 
     # Order: CORS is innermost so the request-context middleware also wraps CORS replies.
     app.add_middleware(

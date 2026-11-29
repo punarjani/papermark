@@ -1,16 +1,96 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router'
 
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
+import {
+  HomeRedirect,
+  RedirectIfSignedIn,
+  RequireAuth,
+  RequireRole,
+} from '../features/auth/guards'
+import { LoginPage } from '../features/auth/LoginPage'
+import { SetPasswordPage } from '../features/auth/SetPasswordPage'
 import { SystemStatusPage } from '../features/system-status/SystemStatusPage'
 import { AppLayout } from './AppLayout'
+import { AppShell } from './AppShell'
+import { NotFoundPage } from './NotFoundPage'
 import { RouteError } from './RouteError'
 
-export const routes = [
+/**
+ * Route guards only decide what the UI shows. Every API call is authorized again by the
+ * backend (role guard, object checks) and by Postgres RLS.
+ *
+ * Signed-in areas are loaded on demand so the sign-in page stays small.
+ */
+export const routes: RouteObject[] = [
   {
-    element: <AppLayout />,
+    element: <Outlet />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <SystemStatusPage /> },
-      { path: '*', element: <RouteError /> },
+      { index: true, element: <HomeRedirect /> },
+      {
+        path: 'login',
+        element: (
+          <RedirectIfSignedIn>
+            <LoginPage />
+          </RedirectIfSignedIn>
+        ),
+      },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'auth/set-password', element: <SetPasswordPage /> },
+      {
+        path: 'status',
+        element: <AppLayout />,
+        children: [{ index: true, element: <SystemStatusPage /> }],
+      },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              {
+                path: 'account',
+                lazy: () =>
+                  import('../features/account/AccountPage').then((m) => ({ Component: m.AccountPage })),
+              },
+              {
+                path: 'admin',
+                element: <RequireRole role="admin" />,
+                children: [
+                  {
+                    index: true,
+                    lazy: () =>
+                      import('../features/dashboard/AdminHomePage').then((m) => ({
+                        Component: m.AdminHomePage,
+                      })),
+                  },
+                  {
+                    path: 'teachers',
+                    lazy: () =>
+                      import('../features/teachers/TeachersPage').then((m) => ({
+                        Component: m.TeachersPage,
+                      })),
+                  },
+                ],
+              },
+              {
+                path: 'teacher',
+                element: <RequireRole role="teacher" />,
+                children: [
+                  {
+                    index: true,
+                    lazy: () =>
+                      import('../features/dashboard/TeacherHomePage').then((m) => ({
+                        Component: m.TeacherHomePage,
+                      })),
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]

@@ -84,7 +84,7 @@ One row per Supabase Auth user. Role is stored **here**, never in `user_metadata
 | created_at / updated_at | timestamptz | |
 
 Indexes: `(role) where is_active`.
-A trigger on `auth.users` insert creates the profile only when the backend invite flow has pre-registered it (public sign-up is disabled).
+The backend creates the profile right after the Auth Admin API invite and deletes the new login again if that fails (public sign-up is disabled; a login without a profile gets 403). See ADR 0001 §1.
 
 ### 4.2 `exams`
 
@@ -496,8 +496,10 @@ Backs module 20 (application settings). Secrets are **never** stored here.
 Helper functions (`security definer`, `stable`, `search_path = ''`):
 
 ```sql
-create function app.current_role() returns user_role ...
+create function app.current_user_role() returns user_role ...   -- ADR 0001 §2
   -- select role from public.profiles where id = auth.uid() and is_active
+create function app.caller_is_untrusted() returns boolean ...
+  -- true when running as anon/authenticated (role setting or login role)
 create function app.is_admin() returns boolean ...
 create function app.teacher_can_access_submission(sub uuid) returns boolean ...
   -- exists active (non-revoked) paper_assignment for (sub, auth.uid())
@@ -527,7 +529,7 @@ Storage policies on `storage.objects`: all three buckets are private (`public = 
 Alembic revisions (one per phase, reversible where safe):
 
 1. `0001` — enums, `app` schema, `app.set_updated_at`, `app.forbid_mutation` — **done (Phase 0)**.
-2. `0002_profiles_audit_settings` — profiles, audit_logs, app_settings, RLS helpers, RLS.
+2. `0002_profiles_audit_settings` — profiles, audit_logs, app_settings, RLS helpers, RLS — **done (Phase 1)**.
 3. `0003_exams_questions_schemes` — exams, exam_sections, exam_questions, marking_schemes.
 4. `0004_submissions_pages_storage` — includes bucket creation and storage policies.
 5. `0005_bundles_assignments`.

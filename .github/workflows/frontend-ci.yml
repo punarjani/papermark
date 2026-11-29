@@ -37,6 +37,9 @@ jobs:
       - name: Build
         env:
           VITE_API_BASE_URL: https://api.invalid/api/v1
+          # Placeholders only: the build embeds them but CI never signs in.
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
         run: npm run build
       - name: Bundle secret scanner self-test
         run: node scripts/check-bundle-secrets.mjs --self-test

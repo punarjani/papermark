@@ -290,16 +290,24 @@ Nothing was weakened. MFA (TOTP) and institutional SMTP remain Phase 1/11 items
 
 ## Remaining items and limitations
 
-1. **Render Blueprint status** shows `error` from its last sync (2026-11-29 09:11), which ran
-   before the environment variables were set. The service it manages is live. The status
-   is expected to clear on the next Blueprint sync (next push to `main`).
-2. **Not verified through the Cloudflare API:** Pages build settings and `NODE_VERSION`
+1. **Render Blueprint status** shows `error` from its last sync (2026-11-29 09:11, state
+   `error`, deploy `update_failed`), which ran before the environment variables were set.
+   The service it manages is live and unaffected. Render syncs a Blueprint automatically
+   only when `render.yaml` changes, so the documentation push (`93664c9`) did not re-sync it.
+   It clears on the next manual sync (Render → Blueprints → `papermark` → Manual Sync) or the
+   next `render.yaml` change. `sync: false` values are not overwritten by a sync.
+2. **Unexpected Cloudflare Workers project.** Commit `93664c9` also received a
+   `Workers Builds: papermark` check (success) from a Cloudflare **Workers** project
+   connected to this repository, in addition to the Pages project `papermark-dev`. It is
+   not part of the architecture. Review it in the Cloudflare dashboard (Workers & Pages) and
+   delete it or disconnect its Git integration if it was created by mistake.
+3. **Not verified through the Cloudflare API:** Pages build settings and `NODE_VERSION`
    (no Cloudflare token). The successful build and the bundle contents show the settings
    that matter are correct.
-3. Free-tier limits (development only): Render sleeps after ~15 min idle (cold start up to
+4. Free-tier limits (development only): Render sleeps after ~15 min idle (cold start up to
    about a minute); Supabase Free pauses after 7 idle days (happened once during this phase)
    and has no backups.
-4. **Recommendation for Phase 1** (no change made): add a `Content-Security-Policy` to
+5. **Recommendation for Phase 1** (no change made): add a `Content-Security-Policy` to
    `frontend/public/_headers` with `connect-src` limited to the API and Supabase origins;
    set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on Pages when sign-in is
    implemented.

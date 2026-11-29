@@ -1,4 +1,4 @@
-import axios, { AxiosError, type AxiosInstance } from 'axios'
+import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
 
 import { getEnv } from './env'
 
@@ -12,17 +12,31 @@ export interface ApiErrorBody {
   }
 }
 
+export interface ApiErrorDetail {
+  field?: string
+  issue?: string
+  message?: string
+}
+
 export class ApiError extends Error {
   readonly status: number | null
   readonly code: string
   readonly requestId: string | null
+  readonly details: ApiErrorDetail[]
 
-  constructor(status: number | null, code: string, message: string, requestId: string | null) {
+  constructor(
+    status: number | null,
+    code: string,
+    message: string,
+    requestId: string | null,
+    details: ApiErrorDetail[] = [],
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.requestId = requestId
+    this.details = details
   }
 }
 
@@ -36,6 +50,7 @@ export function toApiError(err: unknown): ApiError {
         body.error.code,
         body.error.message,
         body.error.request_id,
+        (body.error.details ?? []) as ApiErrorDetail[],
       )
     }
     if (err.code === AxiosError.ECONNABORTED || err.code === AxiosError.ETIMEDOUT) {
@@ -70,14 +85,61 @@ export function isTransientError(err: ApiError): boolean {
  */
 export const API_TIMEOUT_MS = 90_000
 
-export function createApiClient(baseURL: string): AxiosInstance {
-  // Phase 1 adds an interceptor that attaches the Supabase access token.
-  return axios.create({ baseURL, timeout: API_TIMEOUT_MS, headers: { Accept: 'application/json' } })
+/** How the API client obtains and renews the user's access token (see lib/auth-client.ts). */
+export interface TokenSource {
+  getToken(): Promise<string | null>
+  /** Returns a fresh token after a 401, or null when the session cannot be renewed. */
+  refresh(): Promise<string | null>
+  /** Called when the API still rejects the session after a refresh. */
+  onUnauthenticated(): void
+}
+
+type RetriableConfig = InternalAxiosRequestConfig & { _authRetried?: boolean }
+
+export function createApiClient(baseURL: string, tokens?: TokenSource): AxiosInstance {
+  const instance = axios.create({
+    baseURL,
+    timeout: API_TIMEOUT_MS,
+    headers: { Accept: 'application/json' },
+  })
+  if (!tokens) return instance
+
+  instance.interceptors.request.use(async (config) => {
+    const token = await tokens.getToken()
+    if (token) config.headers.set('Authorization', `Bearer ${token}`)
+    return config
+  })
+
+  // A 401 usually means the access token expired between refreshes: renew once and retry.
+  instance.interceptors.response.use(undefined, async (error: unknown) => {
+    if (!(error instanceof AxiosError) || error.response?.status !== 401 || !error.config) {
+      throw error
+    }
+    const config = error.config as RetriableConfig
+    if (!config._authRetried) {
+      config._authRetried = true
+      const fresh = await tokens.refresh()
+      if (fresh) {
+        config.headers.set('Authorization', `Bearer ${fresh}`)
+        return instance.request(config)
+      }
+    }
+    tokens.onUnauthenticated()
+    throw error
+  })
+  return instance
 }
 
 let client: AxiosInstance | null = null
+let tokenSource: TokenSource | undefined
+
+/** Installed once by the AuthProvider before any authenticated request is made. */
+export function configureApiAuth(source: TokenSource): void {
+  tokenSource = source
+  client = null
+}
 
 export function api(): AxiosInstance {
-  client ??= createApiClient(getEnv().apiBaseUrl)
+  client ??= createApiClient(getEnv().apiBaseUrl, tokenSource)
   return client
 }
