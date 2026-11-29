@@ -117,6 +117,15 @@ export function useWorkspace(bundle: SessionBundle, deps: WorkspaceDeps = {}) {
     [readOnly],
   )
 
+  /** Server-confirmed marks from another request of this tab (accepted/modified AI suggestion). */
+  const adoptServerMarks = useCallback((out: MarksOut): boolean => {
+    if (!syncRef.current?.adoptVersion(out.version)) return false
+    setMarks(new Map(out.marks.map((m) => [m.exam_question_id, m as MarkIn])))
+    setSaved(out.totals)
+    setMarksRevision((r) => r + 1)
+    return true
+  }, [])
+
   /** Replace several marks at once from outside the panel (e.g. an accepted AI suggestion). */
   const setMarksExternal = useCallback(
     (list: MarkIn[]) => {
@@ -153,6 +162,7 @@ export function useWorkspace(bundle: SessionBundle, deps: WorkspaceDeps = {}) {
     canRedo: !readOnly && undoable.canRedo,
     setMark,
     setMarksExternal,
+    adoptServerMarks,
     flush: () => syncRef.current?.flush() ?? Promise.resolve(),
     retryNow: () => syncRef.current?.retryNow(),
     hasUnsaved: () => syncRef.current?.hasUnsaved() ?? false,

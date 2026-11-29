@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.db.models import MarkSource, ResultMethod, ResultStatus, SessionStatus
+from app.schemas.ai import AIEvaluationOut
 from app.schemas.submissions import PageOut
 from app.schemas.workspace import AnnotationOut, HistoryOut, SessionOut, TotalsOut
 
@@ -108,6 +109,7 @@ class ResultDetail(BaseModel):
     file_url_expires_in: int
     pages: list[PageOut]
     annotations: list[AnnotationOut]
+    ai_suggestions: list[AIEvaluationOut] = []
 
 
 class CorrectionIn(BaseModel):

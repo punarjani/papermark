@@ -145,10 +145,11 @@ Login, logout, refresh and password reset are handled by Supabase Auth from the 
 | POST | `/exams/{id}/ai-evaluations:bulk` | A | Enqueue for all ready submissions |
 | GET | `/submissions/{id}/ai-evaluations` | A/T | Latest suggestion per question |
 | GET | `/ai-evaluations/{id}` | A/T | Detail incl. step analysis, regions, flags |
-| POST | `/ai-evaluations/{id}:accept` | T | Writes `question_marks` (source `ai_accepted`) in caller's session |
-| POST | `/ai-evaluations/{id}:modify` | T | Body `{awarded_marks, comment}` → source `ai_modified` |
+| POST | `/ai-evaluations/{id}:accept` | T | `If-Match: <session version>`, body `{batch_id, comment?}`. Writes `question_marks` (source `ai_accepted`) in caller's session; returns marks and totals |
+| POST | `/ai-evaluations/{id}:modify` | T | `If-Match`, body `{batch_id, awarded_marks, comment?}` → source `ai_modified` |
 | POST | `/ai-evaluations/{id}:reject` | T | Body `{reason?}`; no mark written |
-| GET | `/ai/status` | A | Provider configured, reachable, queue depth |
+| GET | `/ai/status` | A | Provider configured, allowed, reachable, circuit, queue depth, models, OCR, current AI settings |
+| PUT | `/settings/ai` | A | `{allowed_providers, hosted_approval?}`; hosted requires the approval record (docs/06 §10) |
 
 No endpoint lets AI output become a mark without a teacher action, and no endpoint finalizes a
 session other than `:submit` by the assigned teacher.

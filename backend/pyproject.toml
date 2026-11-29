@@ -59,8 +59,17 @@ module = [
     "tests.support.pdfs",
     "tests.unit.test_evaluated_pdf",
     "tests.integration.test_jobs_pdf",
+    "app.ai.providers.paddle_ocr",
+    "app.ai.pipeline.*",
+    "tests.unit.test_ai_pipeline",
+    "tests.integration.test_ai_api",
 ]
 disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+# Optional `ai` dependency group (not installed in CI by default).
+module = ["paddleocr", "paddleocr.*", "numpy"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

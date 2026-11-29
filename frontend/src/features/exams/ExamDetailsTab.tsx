@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/toast-context'
 import { formatDateTime } from '../../lib/format'
 import { formatMarks } from '../../lib/marks'
+import { ExamAIPanel } from '../ai/ExamAIPanel'
 import { ExamFormDialog } from './ExamFormDialog'
 import { useExam } from './exam-context'
 
@@ -26,6 +27,7 @@ export function ExamDetailsTab() {
   const editable = exam.status !== 'archived' && exam.status !== 'completed'
 
   return (
+    <>
     <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-base font-semibold">Exam details</h2>
@@ -68,5 +70,7 @@ export function ExamDetailsTab() {
         />
       )}
     </section>
+    <ExamAIPanel exam={exam} />
+    </>
   )
 }

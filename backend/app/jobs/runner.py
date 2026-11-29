@@ -11,9 +11,10 @@ import socket
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from app.ai.errors import AIUnavailable
 from app.config import Settings, get_settings
 from app.db.session import Database, build_engine, build_sessionmaker
-from app.jobs import evaluated_pdf, queue
+from app.jobs import ai_evaluate, evaluated_pdf, queue
 from app.storage.client import Storage, build_storage
 
 logger = logging.getLogger("papermark.jobs")
@@ -22,6 +23,7 @@ Handler = Callable[[Database, Storage, Settings, dict[str, Any]], Awaitable[dict
 
 HANDLERS: dict[str, Handler] = {
     evaluated_pdf.JOB_TYPE: evaluated_pdf.generate,
+    ai_evaluate.JOB_TYPE: ai_evaluate.run,
 }
 
 
@@ -48,11 +50,16 @@ class JobRunner:
             return False
         handler = self.handlers[job.type]
         try:
-            result = await handler(self.db, self.storage, self.settings, job.payload)
+            payload = {**job.payload, "_job_id": str(job.id)}
+            result = await handler(self.db, self.storage, self.settings, payload)
         except evaluated_pdf.PermanentJobError as exc:
             async with self.db.system_tx() as session:
                 await queue.fail(session, job, str(exc), retryable=False)
             logger.warning("Job failed permanently", extra={"job": str(job.id), "type": job.type})
+        except AIUnavailable as exc:
+            async with self.db.system_tx() as session:
+                status = await queue.fail(session, job, f"AI unavailable: {exc}")
+            logger.warning("AI unavailable", extra={"job": str(job.id), "status": status})
         except Exception as exc:
             async with self.db.system_tx() as session:
                 status = await queue.fail(session, job, f"{type(exc).__name__}: {exc}")

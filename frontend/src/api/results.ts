@@ -1,4 +1,5 @@
 import { api, toApiError } from '../lib/api'
+import type { AISuggestion } from './ai'
 import type { SubmissionPageInfo } from './submissions'
 import type { Annotation, MarksOut, SessionInfo } from './workspace'
 
@@ -96,6 +97,7 @@ export interface ResultDetail {
   file_url_expires_in: number
   pages: SubmissionPageInfo[]
   annotations: Annotation[]
+  ai_suggestions?: AISuggestion[]
 }
 
 export interface Correction {

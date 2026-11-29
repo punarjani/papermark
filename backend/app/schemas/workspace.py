@@ -116,6 +116,9 @@ class SessionBundle(BaseModel):
     marks: MarksOut
     annotations: list[AnnotationOut]
     read_only: bool
+    # AI suggestions are shown when the exam enables them and the server has a provider.
+    ai_enabled: bool = False
+    ai_can_request: bool = False
 
 
 class SessionPatch(BaseModel):

@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, func, or_, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,7 @@ from app.config import Settings
 from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.db.models import (
+    AIEvaluation,
     Annotation,
     EvaluationSession,
     Exam,
@@ -43,6 +45,7 @@ from app.db.models import (
 )
 from app.db.session import Database
 from app.marks.engine import MarkValue, Totals, compute_totals
+from app.schemas.ai import AIEvaluationOut
 from app.schemas.results import (
     BulkApproveOut,
     CorrectionsIn,
@@ -278,6 +281,15 @@ async def get_result(
                 exam_id=exam.id,
             )
         totals = await _result_totals(session, r, exam)
+        ai_rows = [
+            AIEvaluationOut.model_validate(a)
+            for a in await session.scalars(
+                select(AIEvaluation)
+                .where(AIEvaluation.submission_id == sub.id)
+                .order_by(AIEvaluation.exam_question_id, AIEvaluation.created_at.desc())
+                .ext(distinct_on(AIEvaluation.exam_question_id))
+            )
+        ]
         return ResultDetail(
             id=r.id,
             exam_id=exam.id,
@@ -303,6 +315,7 @@ async def get_result(
             file_url_expires_in=settings.signed_download_seconds,
             pages=pages,
             annotations=annotations,
+            ai_suggestions=ai_rows,
         )
 
 

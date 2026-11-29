@@ -106,6 +106,7 @@ export function ReviewPanel({ result: r }: { result: ResultDetail }) {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [error, setError] = useState<string | null>(null)
   const editable = r.status === 'pending_review' && r.session?.status === 'submitted'
+  const ai = new Map((r.ai_suggestions ?? []).filter((a) => a.status === 'completed').map((a) => [a.exam_question_id, a]))
   const refresh = () => qc.invalidateQueries({ queryKey: ['result', r.id] })
 
   const changed: Correction[] = Object.entries(edits).flatMap(([qid, e]) => {
@@ -204,6 +205,11 @@ export function ReviewPanel({ result: r }: { result: ResultDetail }) {
                 </td>
                 <td className="py-1 text-right tabular-nums">
                   {m.teacher_not_attempted ? 'NA' : formatMarks(m.teacher_awarded)}
+                  {ai.get(m.exam_question_id) && (
+                    <span className="block text-xs text-indigo-700" title="AI suggestion and the teacher's decision">
+                      AI {formatMarks(ai.get(m.exam_question_id)?.suggested_marks ?? null)} · {ai.get(m.exam_question_id)?.decision}
+                    </span>
+                  )}
                   {m.teacher_comment && <span className="block text-xs text-slate-500">{m.teacher_comment}</span>}
                 </td>
                 <td className="py-1 text-right">
