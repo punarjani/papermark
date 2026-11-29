@@ -7,6 +7,15 @@ from app.db.models.bundle import (
     PaperAssignment,
     ValuationType,
 )
+from app.db.models.evaluation import (
+    Annotation,
+    AnnotationType,
+    EvaluationSession,
+    MarkSource,
+    QuestionMark,
+    QuestionMarkHistory,
+    SessionStatus,
+)
 from app.db.models.exam import (
     ChoiceRule,
     Exam,
@@ -26,6 +35,8 @@ from app.db.models.submission import (
 )
 
 __all__ = [
+    "Annotation",
+    "AnnotationType",
     "AppSetting",
     "AssignmentStatus",
     "AuditLog",
@@ -33,13 +44,18 @@ __all__ = [
     "BundleStatus",
     "BundleSubmission",
     "ChoiceRule",
+    "EvaluationSession",
     "Exam",
     "ExamQuestion",
     "ExamSection",
     "ExamStatus",
+    "MarkSource",
     "MarkingScheme",
     "PaperAssignment",
     "Profile",
+    "QuestionMark",
+    "QuestionMarkHistory",
+    "SessionStatus",
     "Submission",
     "SubmissionPage",
     "SubmissionSource",
