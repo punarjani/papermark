@@ -70,6 +70,8 @@ export interface UploadSlots {
 }
 
 export interface SubmissionQuery {
+  /** false: scripts not yet in a bundle. */
+  assigned?: boolean
   q?: string
   status?: SubmissionStatus
   sort?: string

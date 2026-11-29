@@ -1,4 +1,12 @@
 from app.db.models.audit import AuditLog
+from app.db.models.bundle import (
+    AssignmentStatus,
+    Bundle,
+    BundleStatus,
+    BundleSubmission,
+    PaperAssignment,
+    ValuationType,
+)
 from app.db.models.exam import (
     ChoiceRule,
     Exam,
@@ -19,13 +27,18 @@ from app.db.models.submission import (
 
 __all__ = [
     "AppSetting",
+    "AssignmentStatus",
     "AuditLog",
+    "Bundle",
+    "BundleStatus",
+    "BundleSubmission",
     "ChoiceRule",
     "Exam",
     "ExamQuestion",
     "ExamSection",
     "ExamStatus",
     "MarkingScheme",
+    "PaperAssignment",
     "Profile",
     "Submission",
     "SubmissionPage",
@@ -33,4 +46,5 @@ __all__ = [
     "SubmissionStatus",
     "UserRole",
     "ValuationMode",
+    "ValuationType",
 ]

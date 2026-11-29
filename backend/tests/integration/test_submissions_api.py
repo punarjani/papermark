@@ -369,11 +369,11 @@ async def test_teacher_has_no_submission_access(api: ApiEnv, admin_h: dict[str, 
     exam_id = await new_exam(api, admin_h)
     [sub] = await upload(api, admin_h, exam_id, [("T1", make_pdf(1))])
     th = api.headers(await api.user("teacher"))
+    for path in (f"/api/v1/submissions/{sub['id']}", f"/api/v1/submissions/{sub['id']}/file-url"):
+        assert (await api.client.get(path, headers=th)).status_code == 404  # not assigned
     for method, path in [
         ("POST", f"/api/v1/exams/{exam_id}/submissions/upload-urls"),
         ("GET", f"/api/v1/exams/{exam_id}/submissions"),
-        ("GET", f"/api/v1/submissions/{sub['id']}"),
-        ("GET", f"/api/v1/submissions/{sub['id']}/file-url"),
         ("POST", f"/api/v1/submissions/{sub['id']}:finalize"),
         ("PATCH", f"/api/v1/submissions/{sub['id']}"),
         ("DELETE", f"/api/v1/submissions/{sub['id']}"),

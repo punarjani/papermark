@@ -25,11 +25,13 @@ from app.config import Settings
 from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.db.models import (
+    BundleSubmission,
     ExamStatus,
     Submission,
     SubmissionPage,
     SubmissionSource,
     SubmissionStatus,
+    ValuationType,
 )
 from app.db.session import Database
 from app.pdf.validate import PdfInfo, PdfRejected, inspect_pdf
@@ -347,6 +349,7 @@ async def list_submissions(
     status: SubmissionStatus | None,
     q: str | None,
     sort: str,
+    assigned: bool | None = None,
 ) -> tuple[list[SubmissionOut], int, dict[str, int]]:
     column = SORTS.get(sort.lstrip("-"))
     if column is None:
@@ -359,6 +362,14 @@ async def list_submissions(
     conditions: list[Any] = [Submission.exam_id == exam_id]
     if status:
         conditions.append(Submission.status == status)
+    if assigned is not None:
+        # "assigned" = placed in a bundle for first valuation (docs/03 §5 filter).
+        in_bundle = select(BundleSubmission.submission_id).where(
+            BundleSubmission.valuation_type == ValuationType.first
+        )
+        conditions.append(
+            Submission.id.in_(in_bundle) if assigned else Submission.id.not_in(in_bundle)
+        )
     if q:
         pattern = (
             "%"
@@ -412,8 +423,11 @@ async def get_submission(
                 .order_by(SubmissionPage.page_number)
             )
         )
-        dupes = await _duplicates(session, [sub])
-        base = _out(sub, dupes)
+        base = _out(sub, await _duplicates(session, [sub]) if user.is_admin else {})
+        if not user.is_admin:
+            # Teachers evaluate by register number; identifying details stay with admins.
+            base.student_name = None
+            base.uploaded_by = None
         return SubmissionDetail(
             **base.model_dump(), pages=[PageOut.model_validate(p) for p in pages]
         )

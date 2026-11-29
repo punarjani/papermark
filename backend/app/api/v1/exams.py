@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.api.v1.submissions import SettingsDep, StorageDep
 from app.audit import AuditContext
-from app.core.deps import AdminUser, DatabaseDep
+from app.core.deps import AdminUser, CurrentUserDep, DatabaseDep
 from app.db.models import ExamStatus
 from app.schemas.common import Page, PageParams
 from app.schemas.exams import (
@@ -57,9 +57,9 @@ async def create_exam(
 
 
 @router.get("/{exam_id}", response_model=ExamOut)
-async def get_exam(exam_id: uuid.UUID, admin: AdminUser, db: DatabaseDep) -> ExamOut:
-    """Admin only until assignments exist (teacher access arrives in Phase 4)."""
-    return ExamOut.model_validate(await exams.get_exam(db, admin, exam_id))
+async def get_exam(exam_id: uuid.UUID, user: CurrentUserDep, db: DatabaseDep) -> ExamOut:
+    """Admins: any exam. Teachers: exams they hold an assignment in (others are 404)."""
+    return ExamOut.model_validate(await exams.get_exam(db, user, exam_id))
 
 
 @router.patch("/{exam_id}", response_model=ExamOut)
@@ -109,8 +109,9 @@ async def archive_exam(
 
 
 @router.get("/{exam_id}/structure", response_model=StructureOut)
-async def get_structure(exam_id: uuid.UUID, admin: AdminUser, db: DatabaseDep) -> StructureOut:
-    return await exam_structure.get_structure(db, admin, exam_id)
+async def get_structure(exam_id: uuid.UUID, user: CurrentUserDep, db: DatabaseDep) -> StructureOut:
+    """Teachers: only for exams they are assigned to."""
+    return await exam_structure.get_structure(db, user, exam_id)
 
 
 @router.put("/{exam_id}/structure", response_model=StructureOut)
@@ -162,9 +163,10 @@ async def create_scheme_version(
 
 @router.get("/{exam_id}/marking-schemes/active", response_model=list[ActiveSchemeOut])
 async def active_schemes(
-    exam_id: uuid.UUID, admin: AdminUser, db: DatabaseDep
+    exam_id: uuid.UUID, user: CurrentUserDep, db: DatabaseDep
 ) -> list[ActiveSchemeOut]:
-    return await schemes.active_schemes(db, admin, exam_id)
+    """Teachers: only for exams they are assigned to."""
+    return await schemes.active_schemes(db, user, exam_id)
 
 
 @router.post("/{exam_id}/scheme-documents/upload-url", response_model=SchemeDocumentSlot)

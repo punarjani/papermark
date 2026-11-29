@@ -111,6 +111,13 @@ export const routes: RouteObject[] = [
                             Component: m.SubmissionsTab,
                           })),
                       },
+                      {
+                        path: 'allocation',
+                        lazy: () =>
+                          import('../features/allocation/AllocationTab').then((m) => ({
+                            Component: m.AllocationTab,
+                          })),
+                      },
                     ],
                   },
                 ],
@@ -124,6 +131,13 @@ export const routes: RouteObject[] = [
                     lazy: () =>
                       import('../features/dashboard/TeacherHomePage').then((m) => ({
                         Component: m.TeacherHomePage,
+                      })),
+                  },
+                  {
+                    path: 'bundles/:bundleId',
+                    lazy: () =>
+                      import('../features/dashboard/TeacherBundlePage').then((m) => ({
+                        Component: m.TeacherBundlePage,
                       })),
                   },
                 ],

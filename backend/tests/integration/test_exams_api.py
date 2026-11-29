@@ -166,22 +166,27 @@ async def test_list_filters(api: ApiEnv, admin_h: dict[str, str]) -> None:
 
 
 async def test_teacher_has_no_exam_access(api: ApiEnv, admin_h: dict[str, str]) -> None:
+    """Admin-only endpoints: 403. Shared read endpoints: 404 unless the teacher is assigned."""
     exam = await make_exam(api, admin_h)
     th = api.headers(await api.user("teacher"))
     eid = exam["id"]
-    calls = [
+    forbidden = [
         ("GET", BASE, None),
         ("POST", BASE, exam_body()),
-        ("GET", f"{BASE}/{eid}", None),
         ("PATCH", f"{BASE}/{eid}", {"title": "x"}),
         ("POST", f"{BASE}/{eid}:publish", None),
-        ("GET", f"{BASE}/{eid}/structure", None),
         ("PUT", f"{BASE}/{eid}/structure", structure_body()),
-        ("GET", f"{BASE}/{eid}/marking-schemes/active", None),
     ]
-    for method, path, body in calls:
+    for method, path, body in forbidden:
         r = await api.client.request(method, path, headers=th, json=body)
         assert r.status_code == 403, (method, path, r.status_code)
+    for path in (
+        f"{BASE}/{eid}",
+        f"{BASE}/{eid}/structure",
+        f"{BASE}/{eid}/marking-schemes/active",
+    ):
+        r = await api.client.get(path, headers=th)
+        assert r.status_code == 404, (path, r.status_code)
 
 
 async def test_unknown_exam_404(api: ApiEnv, admin_h: dict[str, str]) -> None:

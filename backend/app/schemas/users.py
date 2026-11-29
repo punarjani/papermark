@@ -41,6 +41,17 @@ class ProfileOut(BaseModel):
     created_at: datetime
 
 
+class WorkloadOut(BaseModel):
+    bundles: int
+    assigned: int
+    in_progress: int
+    submitted: int
+
+
+class TeacherDetailOut(ProfileOut):
+    workload: WorkloadOut
+
+
 class MeOut(ProfileOut):
     permissions: list[str]
 
