@@ -72,6 +72,13 @@ export const routes: RouteObject[] = [
                       })),
                   },
                   {
+                    path: 'results/:resultId',
+                    lazy: () =>
+                      import('../features/results/ResultReviewPage').then((m) => ({
+                        Component: m.ResultReviewPage,
+                      })),
+                  },
+                  {
                     path: 'exams',
                     lazy: () =>
                       import('../features/exams/ExamsPage').then((m) => ({ Component: m.ExamsPage })),
@@ -116,6 +123,13 @@ export const routes: RouteObject[] = [
                         lazy: () =>
                           import('../features/allocation/AllocationTab').then((m) => ({
                             Component: m.AllocationTab,
+                          })),
+                      },
+                      {
+                        path: 'results',
+                        lazy: () =>
+                          import('../features/results/ResultsTab').then((m) => ({
+                            Component: m.ResultsTab,
                           })),
                       },
                     ],

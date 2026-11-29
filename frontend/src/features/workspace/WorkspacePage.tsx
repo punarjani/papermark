@@ -7,6 +7,7 @@ import { workspaceApi, type Annotation, type SessionBundle } from '../../api/wor
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/misc'
+import { SubmitPanel } from './SubmitPanel'
 import type { ApiError } from '../../lib/api'
 import { round5, sizeToNormalized, toNormalized } from './geometry'
 import { MarksPanel } from './MarksPanel'
@@ -34,8 +35,17 @@ export function WorkspacePage() {
   })
   if (query.isPending) return <Spinner label="Opening answer script…" />
   if (query.isError) return <Alert tone="error">{(query.error as ApiError).message}</Alert>
+  const b = query.data
+  const reload = () => void query.refetch()
   // Remount on reload so the model starts again from the server snapshot.
-  return <Workspace key={query.dataUpdatedAt} bundle={query.data} onReload={() => void query.refetch()} />
+  return (
+    <Workspace
+      key={query.dataUpdatedAt}
+      bundle={b}
+      onReload={reload}
+      sidebarExtra={b.read_only ? undefined : (model) => <SubmitPanel sessionId={b.session.id} model={model} onSubmitted={reload} />}
+    />
+  )
 }
 
 export interface WorkspaceProps extends WorkspaceDeps {
@@ -43,7 +53,10 @@ export interface WorkspaceProps extends WorkspaceDeps {
   onReload(): void
   /** Extra panel content below the marks (Phase 6 submit, Phase 8 AI suggestions). */
   sidebarExtra?: (model: WorkspaceModel) => ReactNode
+  /** Replaces the marks panel (admin review shows result marks instead). */
+  sidebar?: ReactNode
   backTo?: string
+  title?: string
 }
 
 const SAVE_LABEL: Record<SaveState, string> = {
@@ -55,7 +68,7 @@ const SAVE_LABEL: Record<SaveState, string> = {
   error: 'Could not save',
 }
 
-export function Workspace({ bundle, onReload, sidebarExtra, backTo = '/teacher', ...deps }: WorkspaceProps) {
+export function Workspace({ bundle, onReload, sidebarExtra, sidebar, backTo = '/teacher', title, ...deps }: WorkspaceProps) {
   const model = useWorkspace(bundle, deps)
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [pdfError, setPdfError] = useState<string | null>(null)
@@ -234,7 +247,7 @@ export function Workspace({ bundle, onReload, sidebarExtra, backTo = '/teacher',
           Back
         </Link>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold">Script {bundle.register_number}</h1>
+          <h1 className="truncate text-base font-semibold">{title ?? `Script ${bundle.register_number}`}</h1>
           <p className="truncate text-xs text-slate-500">{bundle.exam_title}</p>
         </div>
         {readOnly && <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Read-only</span>}
@@ -257,6 +270,11 @@ export function Workspace({ bundle, onReload, sidebarExtra, backTo = '/teacher',
         onUndo={model.undo}
         onRedo={model.redo}
       />
+      {bundle.session.status === 'reopened' && !readOnly && (
+        <div className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Reopened by an administrator{bundle.session.reopen_reason ? `: ${bundle.session.reopen_reason}` : ''}. Make the changes and submit again.
+        </div>
+      )}
       {model.saveState === 'conflict' && (
         <ConflictBanner sessionId={bundle.session.id} onReload={onReload} />
       )}
@@ -304,9 +322,9 @@ export function Workspace({ bundle, onReload, sidebarExtra, backTo = '/teacher',
             ))}
           </div>
         </div>
-        <aside className="flex w-80 shrink-0 flex-col border-l border-slate-200 bg-white">
+        <aside className="flex w-96 shrink-0 flex-col overflow-y-auto border-l border-slate-200 bg-white">
           <div className="min-h-0 flex-1">
-            <MarksPanel
+            {sidebar ?? <MarksPanel
               key={model.marksRevision}
               structure={bundle.structure}
               marks={model.marks}
@@ -314,7 +332,7 @@ export function Workspace({ bundle, onReload, sidebarExtra, backTo = '/teacher',
               readOnly={readOnly}
               saved={model.saved}
               onChange={model.setMark}
-            />
+            />}
           </div>
           {sidebarExtra?.(model)}
         </aside>

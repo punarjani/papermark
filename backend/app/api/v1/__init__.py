@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import bundles, exams, health, me, submissions, teachers, workspace
+from app.api.v1 import bundles, exams, health, me, results, submissions, teachers, workspace
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -10,3 +10,4 @@ api_router.include_router(exams.router)
 api_router.include_router(submissions.router)
 api_router.include_router(bundles.router)
 api_router.include_router(workspace.router)
+api_router.include_router(results.router)
