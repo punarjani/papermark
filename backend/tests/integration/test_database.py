@@ -25,6 +25,15 @@ def _alembic(*args: str) -> None:
     )
 
 
+def _alembic_head() -> str:
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    head = ScriptDirectory.from_config(Config(str(BACKEND_DIR / "alembic.ini"))).get_current_head()
+    assert head is not None
+    return head
+
+
 def _run_module(module: str) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "DATABASE_URL": TEST_DATABASE_URL or "", "DATABASE_SSL": "false"}
     return subprocess.run(  # noqa: S603 - fixed argv, no shell
@@ -64,7 +73,7 @@ async def test_migrations_upgrade_downgrade_roundtrip(db_engine: AsyncEngine) ->
         ).scalar()
     await engine.dispose()
 
-    assert version == "0002"
+    assert version == _alembic_head()
     assert in_public is None, "alembic_version must not live in the API-exposed schema"
     assert enum_labels == "{first,second,moderation}"
 

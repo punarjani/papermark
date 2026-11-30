@@ -530,7 +530,7 @@ Alembic revisions (one per phase, reversible where safe):
 
 1. `0001` — enums, `app` schema, `app.set_updated_at`, `app.forbid_mutation` — **done (Phase 0)**.
 2. `0002_profiles_audit_settings` — profiles, audit_logs, app_settings, RLS helpers, RLS — **done (Phase 1)**.
-3. `0003_exams_questions_schemes` — exams, exam_sections, exam_questions, marking_schemes.
+3. `0003_exams_questions_schemes` — exams, exam_sections, exam_questions, marking_schemes — **done (Phase 2)**; adds `exams.duration_minutes`, `exams.class_name` (ADR 0002).
 4. `0004_submissions_pages_storage` — includes bucket creation and storage policies.
 5. `0005_bundles_assignments`.
 6. `0006_sessions_marks_annotations_history`.

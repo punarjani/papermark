@@ -10,8 +10,8 @@ demonstrated). Files that exist but are not verified do not count.
 | Measure | Value |
 |---|---|
 | Phases verified complete (deployed and demonstrated) | 1 of 12 (Phase 0) |
-| Phases implemented and verified locally (awaiting merge/deploy approval) | 1 (Phase 1) |
-| Approximate overall completion | **~15 %** (Phase 0 complete; Phase 1 implemented and tested, live exit demo pending; 12 phases weighted equally) |
+| Phases implemented and verified locally (awaiting merge/deploy approval) | 2 (Phases 1, 2) |
+| Approximate overall completion | **~22 %** (Phase 0 complete; Phases 1–2 implemented and tested locally, live demonstration pending; 12 phases weighted equally) |
 
 Phase order is the approved plan in [docs/05-development-plan.md](05-development-plan.md).
 The master brief's functional areas are mapped onto these phases; no phase was renamed,
@@ -56,7 +56,8 @@ merged or reordered.
 |---|---|---|
 | 0 | **Complete, deployed, verified** | merged (`93664c9`) |
 | 1 | **Implemented and tested locally** (143 backend + 56 frontend tests). Live exit demo pending approval-gated deployment steps (see phase-1 report) | `feature/phase-1-auth` (PR) |
-| 2–11 | Not started | — |
+| 2 | **Implemented and tested locally** (197 backend + 71 frontend tests at this branch) | `feature/phase-2-exams` (stacked PR) |
+| 3–11 | Not started | — |
 
 ## Test results (latest verified)
 
@@ -66,10 +67,16 @@ merged or reordered.
 | Backend (Phase 1) | 143 passed; ruff, format, mypy --strict clean | local disposable PostgreSQL + Supabase stand-ins, 2026-11-29 |
 | Frontend (Phase 1) | 56 passed; tsc, oxlint clean; build ok; bundle secret scan clean; npm audit 0 | local, 2026-11-29 |
 | Browser smoke (Phase 1) | Guards, auth pages, 404 render correctly | headless Edge, built bundle, 2026-11-29 |
+| CI (PR #1, Phase 1) | backend-ci, frontend-ci, repo-guard, ai-deps green after fixing an ignored `models/` package | GitHub Actions, 2026-11-29 |
+| Backend (Phase 2) | 197 passed, no warnings; ruff, format, mypy --strict clean | local, 2026-11-29 |
+| Frontend (Phase 2) | 71 passed; tsc, oxlint clean; build OK; bundle scan clean | local, 2026-11-29 |
 
 ## Known defects
 
-None open.
+| ID | Defect | Status |
+|---|---|---|
+| D-1-1 | `.gitignore` rule `models/` hid `backend/app/db/models` from git; CI failed on PR #1 | **Fixed** (`7290623`), rule narrowed to model-weight folders |
+| D-0-1 | Stray Cloudflare Workers project `papermark` builds on every push and fails (`Workers Builds: papermark`) | Open — account owner to delete or disconnect it (Phase 0 report) |
 
 ## Security findings
 
@@ -99,6 +106,8 @@ frontend https://papermark-dev.pages.dev. Feature branches are not deployed.
 
 ## Next actions
 
-1. Phase 1: CI on the pull request; approval for the deployment steps in the phase-1 report.
-2. Phase 2 (`feature/phase-2-exams`, branched from Phase 1): exams, sections, questions,
-   sub-questions, structure validation, versioned marking schemes, editors.
+1. Phase 1 (PR #1): approval for merge and the deployment steps in the phase-1 report.
+2. Phase 2: stacked PR against `feature/phase-1-auth`; retarget to `main` after PR #1 merges.
+3. Phase 3 (`feature/phase-3-submissions`): private buckets and storage policies (`0004`),
+   Supabase Storage client, signed upload/download URLs, finalize/validation with PyMuPDF,
+   page geometry, duplicate detection, bulk upload UI; scheme document upload.
